@@ -549,6 +549,10 @@ export class GameEngine {
           // Single authoritative Rapier step per 60 Hz simulation tick.
           // Movement is first resolved by the controller and analytical decks.
           this.combat.fixedUpdate(fixedDt, this.player.position, this.input.isBlocking());
+          if (this.combat.needsRespawn()) {
+            this.player.respawn(this.collisions);
+            this.combat.resetAfterDefeat();
+          }
           this.physics.syncPlayerPosition(
             this.player.position.x,
             this.player.position.y,
