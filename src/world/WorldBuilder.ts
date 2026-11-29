@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
+import { fitModelToBounds } from '../assets/ModelPlacement';
 import { QualityPreset } from '../config/constants';
 import { VILLAGE_BUILDINGS } from '../config/worldData';
 import { CollisionSystem } from '../core/CollisionSystem';
@@ -93,23 +94,11 @@ export class WorldBuilder {
       if (!original || !asset) continue;
 
       const model = asset.root;
-      model.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(model);
-      const dimensions = bounds.getSize(new THREE.Vector3());
-      if (
-        !Number.isFinite(dimensions.x) || !Number.isFinite(dimensions.y) ||
-        !Number.isFinite(dimensions.z) ||
-        dimensions.x <= 0.001 || dimensions.y <= 0.001 || dimensions.z <= 0.001
-      ) continue;
-
       const width = def.kind === 'cottage_slate' ? 7.4 : 6.6;
       const depth = def.kind === 'cottage_slate' ? 5.8 : 5.4;
-      // Fit the imported house INSIDE the existing gameplay collider footprint.
-      const factor = Math.min(width / dimensions.x, depth / dimensions.z, 6.2 / dimensions.y);
-      model.scale.multiplyScalar(factor);
-      model.updateMatrixWorld(true);
-      const fitted = new THREE.Box3().setFromObject(model);
-      model.position.y -= fitted.min.y;
+      if (!fitModelToBounds(model, { maxWidth: width, maxDepth: depth, maxHeight: 6.2 })) {
+        continue;
+      }
 
       const replacement = new THREE.Group();
       replacement.name = `GLB_${def.id}`;
