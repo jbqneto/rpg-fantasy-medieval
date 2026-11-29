@@ -34,6 +34,7 @@ export interface CombatPresentationState {
   alive: boolean;
   hurt: boolean;
   telegraphing: boolean;
+  engaged: boolean;
 }
 
 /** Directional target selection, independent from rendering and UI. */
@@ -214,6 +215,7 @@ export class CombatSystem {
       alive: this.enemyHealth > 0,
       hurt: this.hurtFlash > 0,
       telegraphing: this.enemyWindup > 0,
+      engaged: this.engaged,
     };
   }
 
