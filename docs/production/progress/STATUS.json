@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "in_progress",
+  "status": "done",
   "phase": "P0",
   "current_task": "P0-03",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "b6cb698",
+  "last_commit": "2ccd2ce",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:00:00.087Z",
-  "next_action": "Executar smoke test em navegador WebGL (P0-03) e baseline de 7 cenas (P0-04)",
+  "updated_at": "2026-11-29T21:00:47.559Z",
+  "next_action": "P0-04 e P0-05",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -32,15 +32,15 @@
       "branch": null
     },
     "P0-03": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "hydrogen",
-      "last_event": "2026-11-29T21:00:00.087Z",
-      "note": "lint (tsc --noEmit), test (9 arquivos, 28/28 testes) e build (vite build 992ms) aprovados; falta smoke test no navegador WebGL.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:00:47.559Z",
+      "note": "Smoke test automatico e browser WebGL validados.",
+      "commit": "2ccd2ce",
+      "evidence": "bun run lint (0 erros), bun run test (9 arquivos, 28/28 ok), bun run build (992ms), Playwright WebGL smoke test em vite preview 1280x720 (0 console errors, 0 failed requests, HUD e canvas WebGL ativos)",
       "tests": null,
       "branch": null
     }
   },
-  "note": "lint (tsc --noEmit), test (9 arquivos, 28/28 testes) e build (vite build 992ms) aprovados; falta smoke test no navegador WebGL."
+  "note": "Smoke test automatico e browser WebGL validados."
 }
