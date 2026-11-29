@@ -30,6 +30,31 @@ Inspired by the atmospheric exploration, grounded world-building, and sense of d
 
 ---
 
+## Milestone 2 Preview — Live Real-Time Combat (experimental)
+
+A single **Hollowdeep Restless Guard** is now spawned near Whisperwood at world coordinates `(86, 12)`.
+The player can fight it directly in the exploration scene without grids or turn transitions.
+
+- **Left-click while pointer locked / F** — light sword swing with a forward-facing arc, cooldown and stamina cost.
+- **Hold right mouse button / R** — block incoming damage (consumes stamina).
+- **Q** — dodge in the current movement direction, with a brief invulnerability window.
+- The skeleton pursues the player inside its aggro radius, telegraphs attacks, loses health and disappears on defeat.
+- On player defeat, the encounter resets and the player respawns at Oakhaven.
+- Desktop HUD shows HP/stamina and the engaged skeleton's health.
+
+This is a **combat prototype**, not a finished action-combat system: there is not yet a physical sword model tied to a weapon socket, a full attack animation set, navmesh pathfinding, hit-stop, impact effects, or polished enemy behavior. Collision and animations still need manual browser evaluation.
+
+## Hardening and GLB World Integration
+
+- TypeScript `strict` is enabled, and `npm run build` now runs typecheck before bundling.
+- GitHub Actions validates TypeScript, Vitest rules and production builds for PRs.
+- Rapier simulation advances once per fixed tick, even when no movement keys are pressed. The character controller queries horizontal movement and the existing analytical ground/deck system resolves height.
+- Add `medieval_house_a` to `public/assets/installed-packs.json` after installing the actual licensed `public/assets/buildings/house_a.glb` to replace non-interactive cottage visuals; original footprint collisions remain.
+- Install `pine_tree` and/or `oak_tree` GLBs to upgrade a limited set of existing forest specimens without sacrificing instanced background vegetation.
+- `adventurer_hero`, `adventurer_animations` and `skeleton_warrior_future` are supported by the asset pipeline.
+
+**No third-party GLB binaries are committed to this repository.** The project uses its existing procedural art when licensed asset files have not been installed. See the asset pipeline documentation for exact file names and license requirements.
+
 ## Setup & Commands
 
 ```bash
@@ -63,14 +88,14 @@ npm run build
 ## Known Limitations (Milestone 1)
 
 - External `.glb` asset packs (KayKit, Quaternius, Kenney) are configured in `AssetManifest` and `docs/asset-pipeline.md`, but are not pre-bundled in `public/assets/` due to manual download/license verification requirements; the game renders with built-in procedural meshes and textures until external packs are added to `public/assets/installed-packs.json`.
-- Real-time combat, enemies, dialogue trees, quests, and inventory are intentionally deferred to Milestone 2 (pure contracts and anchor points are in place).
+- A single real-time enemy encounter is implemented as an experimental Milestone 2 preview. Complete enemy AI, action animations, dialogue trees, quests, and inventory remain future work.
 - Software WebGL fallback automatically disables shadows/antialiasing and paces frames to keep headless/software browsers responsive.
 
 ---
 
 ## Milestone 2 Roadmap
 
-1. **Real-Time Action Combat**: Wire `CombatContracts` into player melee/bow swings, stamina drain, directional blocking, dodge rolls, and Rapier melee arc hit queries.
+1. **Real-Time Action Combat**: Polish the playable first skeleton encounter with real weapon/attack animations, collision-aware enemies, accurate directional blocking, and hit feedback.
 2. **Enemies & Encounter AI**: Spawn `FUTURE_ENEMY_ARCHETYPES` (e.g., Hollowdeep Restless Guards) with patrol, aggro/leash radii, telegraphing, and hit reactions.
 3. **NPCs, Dialogue & Quests**: Populate `FUTURE_NPC_ANCHORS` across Oakhaven Village and Highspire Keep with branching dialogue and landmark-driven quest objectives.
 4. **Inventory, Equipment & Save/Load**: Add loot tables, weapon/armor socket attachment, and persistent save slots.
