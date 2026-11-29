@@ -16,9 +16,16 @@ export class CombatVisuals {
   private readonly skullMaterial: THREE.MeshStandardMaterial;
   private readonly swordSlash: THREE.Mesh;
   private slashTime = 0;
+  private mixer: THREE.AnimationMixer | null = null;
+  private readonly actions = new Map<string, THREE.AnimationAction>();
+  private activeAnimation = '';
+  private previousEnemyX = 0;
+  private previousEnemyZ = 0;
 
   constructor(scene: THREE.Scene, initialState: CombatPresentationState) {
     this.enemyGroup.name = 'HollowdeepRestlessGuard';
+    this.previousEnemyX = initialState.x;
+    this.previousEnemyZ = initialState.z;
     this.enemyGroup.add(this.enemyModel);
     this.enemyModel.add(this.proceduralModel);
 
@@ -68,6 +75,14 @@ export class CombatVisuals {
     if (!model || !fitModelToBounds(model.root, { targetHeight: 1.8 })) return false;
     this.enemyModel.add(model.root);
     this.proceduralModel.visible = false;
+
+    if (model.animations.length > 0) {
+      this.mixer = new THREE.AnimationMixer(model.root);
+      for (const clip of model.animations) {
+        this.actions.set(clip.name, this.mixer.clipAction(clip));
+      }
+      this.playAnimation(/idle|stand/i);
+    }
     return true;
   }
 
@@ -87,13 +102,44 @@ export class CombatVisuals {
     );
   }
 
+  private playAnimation(pattern: RegExp): void {
+    if (!this.mixer) return;
+    const found = [...this.actions.entries()].find(([name]) => pattern.test(name));
+    if (!found || found[0] === this.activeAnimation) return;
+    const previous = this.actions.get(this.activeAnimation);
+    const next = found[1];
+    next.reset().fadeIn(0.15).play();
+    previous?.fadeOut(0.15);
+    this.activeAnimation = found[0];
+  }
+
   update(dt: number, state: CombatPresentationState): void {
+    const distanceMoved = Math.hypot(
+      state.x - this.previousEnemyX,
+      state.z - this.previousEnemyZ,
+    );
+    const moving = state.engaged && distanceMoved > dt * 0.35;
+    if (!state.alive) {
+      this.playAnimation(/death|die/i);
+    } else if (state.telegraphing) {
+      this.playAnimation(/attack|melee|swing/i);
+    } else if (moving) {
+      this.playAnimation(/walk|run/i);
+    } else {
+      this.playAnimation(/idle|stand/i);
+    }
+    this.previousEnemyX = state.x;
+    this.previousEnemyZ = state.z;
     this.sync(state);
+    this.mixer?.update(dt);
     this.slashTime = Math.max(0, this.slashTime - dt);
     if (this.slashTime === 0) this.swordSlash.visible = false;
   }
 
   dispose(): void {
+    this.mixer?.stopAllAction();
+    this.actions.clear();
+    this.mixer = null;
     this.enemyGroup.removeFromParent();
     this.swordSlash.removeFromParent();
     for (const geometry of this.geometries) geometry.dispose();
