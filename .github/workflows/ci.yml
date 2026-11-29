@@ -14,6 +14,11 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
+      - name: Verify restart-safe agent checkpoint CLI
+        run: |
+          node --check scripts/agents/checkpoint.mjs
+          node scripts/agents/checkpoint.mjs self-test
+          node scripts/agents/checkpoint.mjs status
       - run: bun run lint
       - run: bun run test
       - run: bun run build
