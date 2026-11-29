@@ -2,14 +2,14 @@
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "in_progress",
-  "phase": "P1",
-  "current_task": "P1-06",
+  "phase": "P2",
+  "current_task": "P2-08",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "9b44afb",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:32:00.667Z",
-  "next_action": "Fechar gate P1 e iniciar P2-05/P2-06",
+  "updated_at": "2026-11-29T21:32:42.073Z",
+  "next_action": "Fechar P2 e iniciar P3",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -180,7 +180,27 @@
       "evidence": null,
       "tests": null,
       "branch": null
+    },
+    "P2-05": {
+      "status": "in_progress",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:32:42.014Z",
+      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat (eabaa22): 3 NPCs em Oakhaven ligados a FUTURE_NPC_ANCHORS com idle/olhar/interacao E.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P2-08": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:32:42.073Z",
+      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city (eabaa22): walkthrough completo da cidade + benchmark low/medium/high vs baseline.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "Executando gate P1-06: 3 vitorias + 3 mortes/respawns no Chrome WebGL."
+  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city (eabaa22): walkthrough completo da cidade + benchmark low/medium/high vs baseline."
 }
