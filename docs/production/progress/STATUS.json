@@ -2,14 +2,14 @@
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "done",
-  "phase": "P3",
-  "current_task": "P3-02",
+  "phase": "P2",
+  "current_task": "P2-06",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "8fc8b01",
+  "last_commit": "05d91df",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:45:37.302Z",
-  "next_action": "P3-03/P3-04",
+  "updated_at": "2026-11-29T21:46:06.854Z",
+  "next_action": "P3-03..P3-06 (2o monstro, spawner, loot e avoidance)",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -202,12 +202,12 @@
       "branch": null
     },
     "P2-06": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-29T21:38:14.471Z",
-      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: dialogo curto com escolhas (aceitar missao/perguntar/rejeitar), textos externalizados, teclado/mouse.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:46:06.854Z",
+      "note": "P2-06 integrada e Gate P2 fechado!",
+      "commit": "05d91df",
+      "evidence": "src/config/dialogues.ts + DialoguePanel (teclado 1-3/setas+Enter/Esc + mouse) + categoria NPC (Talk to) + npc_innkeeper (-40.0, 28.8); lint/test (10 arquivos, 39/39)/build ok; screenshots t16-p2-06-*.png",
       "tests": null,
       "branch": null
     },
@@ -232,5 +232,5 @@
       "branch": null
     }
   },
-  "note": "P3-02 integrada."
+  "note": "P2-06 integrada e Gate P2 fechado!"
 }
