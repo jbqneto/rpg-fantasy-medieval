@@ -900,14 +900,16 @@ export class EnvironmentProps {
     ];
 
     for (const tree of trees) {
-      if (!assets.isInstalled(tree.id) || tree.locations.length === 0) continue;
+      const variants = [tree.id, `${tree.id}_alt`].filter((id) => assets.isInstalled(id));
+      if (variants.length === 0 || tree.locations.length === 0) continue;
       const count = Math.min(12, tree.locations.length);
       const stride = Math.max(1, Math.floor(tree.locations.length / count));
       const invisibleMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
 
       for (let index = 0, installed = 0; index < tree.locations.length && installed < count;
         index += stride) {
-        const source = assets.instantiateModel(tree.id);
+        const variant = variants[installed % variants.length];
+        const source = assets.instantiateModel(variant);
         if (!source) break;
         const root = source.root;
         const loc = tree.locations[index];
@@ -920,6 +922,8 @@ export class EnvironmentProps {
         holder.position.set(loc.x, loc.y, loc.z);
         holder.rotation.y = loc.rotY;
         holder.add(root);
+        holder.userData.treeSpecies = tree.id;
+        holder.userData.visualIndex = installed;
         this.group.add(holder);
         this.externalTreeRoots.push(holder);
 
@@ -938,6 +942,10 @@ export class EnvironmentProps {
   }
 
   applyQuality(preset: QualityPreset): void {
+    const maxVisualsPerSpecies = Math.max(2, Math.round(12 * preset.foliageRatio));
+    for (const root of this.externalTreeRoots) {
+      root.visible = (root.userData.visualIndex as number) < maxVisualsPerSpecies;
+    }
     this.coniferTrunks.count = Math.max(20, Math.floor(this.maxConifers * preset.foliageRatio));
     this.coniferCrowns.count = this.coniferTrunks.count;
     this.oakTrunks.count = Math.max(12, Math.floor(this.maxOaks * preset.foliageRatio));
