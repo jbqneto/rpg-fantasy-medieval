@@ -18,6 +18,8 @@ export class CharacterAnimator {
   private actions = new Map<CharacterAnimState, THREE.AnimationAction>();
   private currentState: CharacterAnimState = 'idle';
   private landingTimer = 0;
+  private attackAction: THREE.AnimationAction | null = null;
+  private attackRemaining = 0;
 
   constructor(root: THREE.Object3D, externalClips?: THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(root);
@@ -39,6 +41,13 @@ export class CharacterAnimator {
       this.actions.set(state, action);
     }
 
+    const attackClip = externalClips?.find((clip) => /sword.*attack|attack|slash|swing/i.test(clip.name));
+    if (attackClip) {
+      this.attackAction = this.mixer.clipAction(attackClip);
+      this.attackAction.loop = THREE.LoopOnce;
+      this.attackAction.clampWhenFinished = true;
+    }
+
     const idleAction = this.actions.get('idle');
     if (idleAction) {
       idleAction.reset().play();
@@ -49,12 +58,22 @@ export class CharacterAnimator {
     return this.currentState;
   }
 
+  /** Play an imported one-shot sword swing while retaining locomotion state. */
+  triggerAttack(): boolean {
+    if (!this.attackAction || this.attackRemaining > 0) return false;
+    this.attackRemaining = this.attackAction.getClip().duration;
+    this.actions.get(this.currentState)?.fadeOut(0.07);
+    this.attackAction.reset().fadeIn(0.07).play();
+    return true;
+  }
+
   triggerLanding(): void {
     this.landingTimer = 0.22;
     this.transitionTo('landing', 0.08);
   }
 
   setState(next: CharacterAnimState, speedScale = 1.0): void {
+    if (this.attackRemaining > 0) return;
     if (this.landingTimer > 0 && next === 'idle') {
       return;
     }
@@ -76,6 +95,13 @@ export class CharacterAnimator {
   }
 
   update(dt: number): void {
+    if (this.attackRemaining > 0) {
+      this.attackRemaining = Math.max(0, this.attackRemaining - dt);
+      if (this.attackRemaining === 0) {
+        this.attackAction?.fadeOut(0.15);
+        this.actions.get(this.currentState)?.reset().fadeIn(0.15).play();
+      }
+    }
     if (this.landingTimer > 0) {
       this.landingTimer -= dt;
       if (this.landingTimer <= 0 && this.currentState === 'landing') {
