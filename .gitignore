@@ -14,3 +14,4 @@ public/assets/buildings/*.glb
 public/assets/vegetation/*.glb
 public/assets/props/*.glb
 assets-source/
+.hc-comms/
