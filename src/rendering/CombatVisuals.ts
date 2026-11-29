@@ -119,7 +119,7 @@ export class CombatVisuals {
       state.z - this.previousEnemyZ,
     );
     const moving = state.engaged && distanceMoved > dt * 0.35;
-    if (!state.alive) {
+    if (state.dead) {
       this.playAnimation(/death|die/i);
     } else if (state.telegraphing) {
       this.playAnimation(/attack|melee|swing/i);
