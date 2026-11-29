@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Downloaded third-party GLBs: install using bun run assets:bootstrap.
+# Keep binary packs out of git history; CI can fetch pinned versions.
+public/assets/characters/*.glb
+public/assets/buildings/*.glb
+public/assets/vegetation/*.glb
+public/assets/props/*.glb
+assets-source/
