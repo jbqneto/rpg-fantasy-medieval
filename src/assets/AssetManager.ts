@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { ASSET_MANIFEST, AssetManifestEntry } from './AssetManifest';
 
 export interface LoadedModelAsset {
@@ -26,7 +27,7 @@ export class AssetManager {
   private loadErrors: string[] = [];
 
   constructor() {
-    this.loader = new GLTFLoader();
+    this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   }
 
   /**
