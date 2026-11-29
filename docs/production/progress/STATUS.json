@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P0",
-  "current_task": "P0-03",
+  "current_task": "P0-05",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "2ccd2ce",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:00:47.559Z",
-  "next_action": "P0-04 e P0-05",
+  "updated_at": "2026-11-29T21:01:10.018Z",
+  "next_action": "Consolidar P0-06 e desbloquear P1/P2",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -40,7 +40,27 @@
       "evidence": "bun run lint (0 erros), bun run test (9 arquivos, 28/28 ok), bun run build (992ms), Playwright WebGL smoke test em vite preview 1280x720 (0 console errors, 0 failed requests, HUD e canvas WebGL ativos)",
       "tests": null,
       "branch": null
+    },
+    "P0-04": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:01:09.965Z",
+      "note": "Delegado para t19 (Gemini 4 Argon): 7 screenshots baseline + metricas reais em docs/visual-references/screenshots/.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P0-05": {
+      "status": "in_progress",
+      "agent": "codex",
+      "last_event": "2026-11-29T21:01:10.018Z",
+      "note": "Delegado para t1b (Codex): auditoria read-only de Rapier/CollisionSystem, camera, ponte, taverna e esqueleto.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "Smoke test automatico e browser WebGL validados."
+  "note": "Delegado para t1b (Codex): auditoria read-only de Rapier/CollisionSystem, camera, ponte, taverna e esqueleto."
 }
