@@ -3,13 +3,13 @@
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "done",
   "phase": "P2",
-  "current_task": "P2-08",
+  "current_task": "P2-05",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "6e76a98",
+  "last_commit": "02ecce3",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:37:25.272Z",
-  "next_action": "Integrar P2-05 (t16) e iniciar P2-06 + P3-01/P3-02",
+  "updated_at": "2026-11-29T21:37:52.511Z",
+  "next_action": "P2-06 (dialogo com escolhas) e P3-01/P3-02",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -182,12 +182,12 @@
       "branch": null
     },
     "P2-05": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-29T21:32:42.014Z",
-      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat (eabaa22): 3 NPCs em Oakhaven ligados a FUTURE_NPC_ANCHORS com idle/olhar/interacao E.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:37:52.511Z",
+      "note": "P2-05 integrada de agent/p1-combat.",
+      "commit": "02ecce3",
+      "evidence": "NpcSystem.ts + InteractionSystem.ts + GameEngine.ts + NpcSystem.test.ts (10 arquivos, 38/38 testes); 3 NPCs (innkeeper, smith, warden) com materiais clonados, look-at suave e colisor de camera; screenshots t16-p2-05-npc-*.png",
       "tests": null,
       "branch": null
     },
@@ -202,5 +202,5 @@
       "branch": null
     }
   },
-  "note": "P2-08 integrada de agent/p2-city."
+  "note": "P2-05 integrada de agent/p1-combat."
 }
