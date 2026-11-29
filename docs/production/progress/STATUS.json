@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "project": "Vale of Eldermere — playable RPG vertical slice",
+  "status": "planning",
+  "phase": "P0",
+  "current_task": "P0-01",
+  "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
+  "execution_branch": null,
+  "last_verified_commit": null,
+  "updated_at": "2026-11-29",
+  "next_action": "Após merge do PR de documentação, atualizar a main local, criar feat/eldermere-playable-demo e executar P0-01.",
+  "tasks": {},
+  "note": "Checkpoint inicial do planejamento; nenhuma tarefa de implementação futura foi concluída."
+}

@@ -115,6 +115,27 @@ npm run build
 
 ---
 
+## Hydrogen + Herdr — Plano de RPG jogável e referências visuais
+
+A próxima etapa de desenvolvimento está documentada como uma vertical slice executável:
+**Oakhaven como cidade medieval compacta + Whisperwood com dois tipos de monstros
++ missão completa, combate em tempo real e save/load**, preservando o mundo atual.
+
+- **[Centro de produção e ordem de leitura](./docs/production/README.md)** — situação atual, plano e links.
+- **[Prompt mestre para Antigravity Hydrogen](./docs/production/HYDROGEN_MASTER_PROMPT.md)** — cole no agente para iniciar execução ou retomar após reinício.
+- **[Backlog com IDs e subtarefas](./docs/production/TASKS.md)** — dependências, owners e Definition of Done.
+- **[Galeria de referências visuais](./docs/visual-references/README.md)** e **[direção artística](./docs/visual-references/ART_DIRECTION.md)**.
+- **[Catálogo de fontes, URLs e licenças dos assets](./docs/production/ASSET_SOURCES.md)**.
+- **[Orquestração Herdr e recuperação](./docs/production/ORCHESTRATION.md)** e **[recovery](./docs/production/progress/RECOVERY.md)**.
+- **[Estado persistente](./docs/production/progress/STATUS.json)** e **[log append-only](./docs/production/progress/JOURNAL.jsonl)**.
+
+Antes de desenvolver, use `bun run assets:bootstrap` para instalar localmente os
+18 GLBs selecionados; nenhum asset baixado está incorporado no Git. As tarefas
+futuras no roadmap **não estão implementadas** até que os agentes concluam os
+gates de código e QA visual. O log exige commits + push da branch para recuperação remota.
+
+---
+
 ## Documentation
 
 - [`docs/code-quality-review.md`](./docs/code-quality-review.md) — KISS/DRY/encapsulation audit, applied refactors and remaining trade-offs.
