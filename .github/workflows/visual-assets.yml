@@ -1,0 +1,39 @@
+name: Verify licensed visual asset bootstrap
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/assets/**'
+      - 'src/assets/**'
+      - 'src/world/**'
+      - 'src/rendering/CombatVisuals.ts'
+      - 'src/core/GameEngine.ts'
+      - 'public/assets/installed-packs.json'
+      - '.github/workflows/visual-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  glb-bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Download and verify pinned CC0 GLBs
+        run: bun run assets:bootstrap
+      - name: Inspect actual hero and enemy animation clips
+        run: node scripts/assets/inspect-glb.mjs
+      - name: Strict build with real models enabled
+        run: bun run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eldermere-quaternius-visual-preview
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7

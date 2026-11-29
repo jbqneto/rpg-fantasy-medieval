@@ -34,6 +34,8 @@ export interface CombatPresentationState {
   alive: boolean;
   hurt: boolean;
   telegraphing: boolean;
+  engaged: boolean;
+  dead: boolean;
 }
 
 /** Directional target selection, independent from rendering and UI. */
@@ -81,6 +83,7 @@ export class CombatSystem {
   private distance = Infinity;
   private defeatCountdown = 0;
   private respawnNoticeRemaining = 0;
+  private deathVisualRemaining = 0;
 
   constructor(private readonly world: CombatWorld) {
     this.spawn.y = world.getGroundInfo(this.spawn.x, this.spawn.z).height;
@@ -109,7 +112,10 @@ export class CombatSystem {
       }, 9, false);
       this.enemyHealth = Math.max(0, this.enemyHealth - result.finalDamage);
       this.hurtFlash = 0.2;
-      if (this.enemyHealth === 0) this.engaged = false;
+      if (this.enemyHealth === 0) {
+        this.engaged = false;
+        this.deathVisualRemaining = 1.2; // Keep the GLB visible for its death clip.
+      }
     }
     return true;
   }
@@ -130,6 +136,7 @@ export class CombatSystem {
     this.stamina = Math.min(PLAYER_STATS.maxStamina, this.stamina + (blocking ? 4 : 18) * dt);
     this.blocking = blocking && this.stamina > 1;
     this.respawnNoticeRemaining = Math.max(0, this.respawnNoticeRemaining - dt);
+    this.deathVisualRemaining = Math.max(0, this.deathVisualRemaining - dt);
 
     if (this.health <= 0) {
       this.defeatCountdown = Math.max(0, this.defeatCountdown - dt);
@@ -203,6 +210,7 @@ export class CombatSystem {
     this.distance = Infinity;
     this.defeatCountdown = 0;
     this.respawnNoticeRemaining = 4;
+    this.deathVisualRemaining = 0;
   }
 
   getPresentationState(): CombatPresentationState {
@@ -211,9 +219,11 @@ export class CombatSystem {
       y: this.enemyPosition.y,
       z: this.enemyPosition.z,
       yaw: this.enemyYaw,
-      alive: this.enemyHealth > 0,
+      alive: this.enemyHealth > 0 || this.deathVisualRemaining > 0,
+      dead: this.enemyHealth <= 0,
       hurt: this.hurtFlash > 0,
       telegraphing: this.enemyWindup > 0,
+      engaged: this.engaged,
     };
   }
 

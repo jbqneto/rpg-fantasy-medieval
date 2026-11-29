@@ -55,6 +55,45 @@ This is a **combat prototype**, not a finished action-combat system: there is no
 
 **No third-party GLB binaries are committed to this repository.** The project uses its existing procedural art when licensed asset files have not been installed. See the asset pipeline documentation for exact file names and license requirements.
 
+## Quaternius Visual Vertical Slice (optional)
+
+The first curated, license-audited visual slice can be installed automatically,
+without including third-party GLBs in Git history:
+
+```bash
+bun install
+bun run assets:bootstrap
+bun run dev
+```
+
+`npm run assets:bootstrap` works as well. The installer downloads **18 selected,
+CC0-derived Quaternius GLBs** from immutable GitHub revisions and checks each
+Git blob hash and binary header. This includes one animated knight, one
+skeleton, cottage walls/doors/roofs, two pine variants, two broadleaf trees,
+boulders, flowers, a wagon and village details. It enables successful models
+in `public/assets/installed-packs.json` only after all checks complete.
+
+**This script has no need for a paid asset subscription.** The checked binary
+sources are pinned public GitHub mirrors of CC0 originals; author attribution
+and the exact source URLs are recorded in
+[`docs/THIRD_PARTY_ASSETS.md`](./docs/THIRD_PARTY_ASSETS.md).
+
+To see how the game changes, compare **before** and **after** running the
+bootstrap. The original procedurally generated world remains playable when the
+models are not installed. The Blacksmith and explorable Tavern are deliberately
+left procedural for now to preserve door/interior gameplay.
+
+The installer intentionally writes locally generated .glb files that are
+gitignored. To ship a build **with** 3D assets on a hosting platform, execute
+`bun run assets:bootstrap && bun run build` as the deployment build command.
+An asset-specific GitHub Actions workflow validates the same installation
+path and attaches the built `dist/` as a downloadable preview artifact.
+
+**Visual QA pending:** model rotations, modular panel junctions, enemy rig
+animation and performance must be inspected in a browser on target hardware.
+The animated knight/skeleton are production-free *starter models*, not yet
+the desired Universal Base Characters + modular armor final art direction.
+
 ## Setup & Commands
 
 ```bash
@@ -88,7 +127,7 @@ npm run build
 
 ## Known Limitations (Milestone 1)
 
-- External `.glb` asset packs (KayKit, Quaternius, Kenney) are configured in `AssetManifest` and `docs/asset-pipeline.md`, but are not pre-bundled in `public/assets/` due to manual download/license verification requirements; the game renders with built-in procedural meshes and textures until external packs are added to `public/assets/installed-packs.json`.
+- Binary GLB assets are intentionally not committed. A small Quaternius CC0 visual slice is installable with `bun run assets:bootstrap`; production deployment must run this before the build to bundle models.
 - A single real-time enemy encounter is implemented as an experimental Milestone 2 preview. Complete enemy AI, action animations, dialogue trees, quests, and inventory remain future work.
 - Software WebGL fallback automatically disables shadows/antialiasing and paces frames to keep headless/software browsers responsive.
 

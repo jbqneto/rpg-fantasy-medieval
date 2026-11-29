@@ -1,3 +1,4 @@
+import { QUATERNIUS_STARTER_MANIFEST } from './QuaterniusStarterManifest';
 export type AssetCategory =
   | 'character'
   | 'animation'
@@ -30,12 +31,12 @@ export interface AssetManifestEntry {
 export const ASSET_MANIFEST: Record<string, AssetManifestEntry> = {
   adventurer_hero: {
     id: 'adventurer_hero',
-    label: 'Playable Adventurer (KayKit Knight / Rogue)',
+    label: 'Quaternius animated knight (CC0 starter)',
     category: 'character',
     url: '/assets/characters/adventurer_hero.glb',
-    sourcePack: 'KayKit — Adventurers Character Pack',
-    sourceUrl: 'https://kaylousberg.itch.io/kaykit-adventurers',
-    license: 'CC0 1.0 Universal (verify pack LICENSE file)',
+    sourcePack: 'Quaternius — Animated Knight Pack',
+    sourceUrl: 'https://quaternius.itch.io/lowpoly-animated-knight',
+    license: 'CC0-1.0; pinned derived GLB source documented',
     normalizeScale: 1.0,
     rotationOffsetY: 0,
     castShadow: true,
@@ -86,9 +87,9 @@ export const ASSET_MANIFEST: Record<string, AssetManifestEntry> = {
     label: 'Stylized Alpine Conifer',
     category: 'vegetation',
     url: '/assets/vegetation/pine_tree.glb',
-    sourcePack: 'Quaternius — Ultimate Stylized Nature Pack / Kenney Nature Kit',
-    sourceUrl: 'https://quaternius.com/packs/ultimatestylizednature.html',
-    license: 'CC0 1.0 (Kenney) / Verify QAL (Quaternius)',
+    sourcePack: 'Quaternius — Stylized Nature MegaKit',
+    sourceUrl: 'https://quaternius.itch.io/stylized-nature-megakit',
+    license: 'CC0-1.0; pinned derived GLB source documented',
     normalizeScale: 1.0,
     castShadow: true,
     receiveShadow: true,
@@ -99,9 +100,9 @@ export const ASSET_MANIFEST: Record<string, AssetManifestEntry> = {
     label: 'Stylized Ancient Oak',
     category: 'vegetation',
     url: '/assets/vegetation/oak_tree.glb',
-    sourcePack: 'Quaternius — Ultimate Stylized Nature Pack',
-    sourceUrl: 'https://quaternius.com/packs/ultimatestylizednature.html',
-    license: 'Verify CC0 vs QAL in download',
+    sourcePack: 'Quaternius — Stylized Nature MegaKit',
+    sourceUrl: 'https://quaternius.itch.io/stylized-nature-megakit',
+    license: 'CC0-1.0; pinned derived GLB source documented',
     normalizeScale: 1.0,
     castShadow: true,
     receiveShadow: true,
@@ -135,17 +136,18 @@ export const ASSET_MANIFEST: Record<string, AssetManifestEntry> = {
   },
   skeleton_warrior_future: {
     id: 'skeleton_warrior_future',
-    label: 'Skeleton Warrior (Milestone 2 Enemy)',
+    label: 'Quaternius animated skeleton (Milestone 2)',
     category: 'enemy',
     url: '/assets/characters/skeleton_warrior.glb',
-    sourcePack: 'KayKit — Skeletons Character Pack',
-    sourceUrl: 'https://kaylousberg.itch.io/kaykit-skeletons',
-    license: 'CC0 1.0 Universal',
+    sourcePack: 'Quaternius — Animated Monster Pack',
+    sourceUrl: 'https://quaternius.itch.io/lowpoly-animated-monsters',
+    license: 'CC0-1.0; pinned derived GLB source documented',
     normalizeScale: 1.0,
     castShadow: true,
     receiveShadow: true,
     requiredForMilestone1: false,
   },
+  ...QUATERNIUS_STARTER_MANIFEST,
 };
 
 export function validateAssetManifest(

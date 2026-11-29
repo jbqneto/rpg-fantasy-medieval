@@ -2,6 +2,58 @@
 
 Vale of Eldermere runs out-of-the-box with calibrated procedural meshes and canvas PBR textures (`zero 404s`), and ships with a complete `AssetManifest` + `AssetManager` pipeline ready to drop in external `.glb` models from free CC0/QAL packs (KayKit, Quaternius, Kenney, Poly Haven, ambientCG).
 
+## One-command Quaternius CC0 starter
+
+Run `bun run assets:bootstrap` (or `npm run assets:bootstrap`) to download
+**18 already-converted GLB files**. Every URL is pinned to a fixed public GitHub
+commit and validated against the expected Git blob SHA-1. The installer checks
+the binary GLB header, skips files already verified, refuses to overwrite locally
+modified models without `--force`, and enables IDs only on complete success.
+
+Sources are independent public mirrors of CC0 originals, with original author
+Quaternius. See `scripts/assets/bootstrap-quaternius.mjs` for fixed URLs/hashes:
+- Animated Knight / Animated Monster: https://github.com/ilrein/warptracker
+- Medieval Village MegaKit / Stylized Nature MegaKit: https://github.com/parrisdigital/repo-magical-kingdom
+
+Official pack pages and license references are listed in
+`docs/THIRD_PARTY_ASSETS.md`. If a mirror disappears or an integrity check
+fails, download the original Standard pack and convert a chosen model in Blender
+instead of bypassing the verification.
+
+Loaded IDs are bound to real game systems:
+- `adventurer_hero` -> `RangerModel`, only when it has idle and locomotion clips
+- `skeleton_warrior_future` -> `CombatVisuals` (GLB and embedded animations)
+- `modular_wall`, `modular_window`, `modular_door` and roof modules -> `CottagePrefab` (only closed cottages)
+- `pine_tree`, `pine_tree_alt`, `oak_tree`, `oak_tree_alt` -> `EnvironmentProps`
+- `rock_medium_*`, `prop_*`, `flower_group` -> `WorldDecorations`
+
+Production builds must execute the installer **before** `bun run build`.
+The preview GitHub Actions workflow downloads the same pinned GLBs and
+publishes its built `dist/`. Model orientation, modular joints, collision and
+visual performance must still be inspected manually in the browser.
+
+### Verified licensing and GLB decoding
+
+The installer now also downloads and verifies the **CC0 Standard LICENSE.txt**
+files for Medieval Village MegaKit and Stylized Nature MegaKit and preserves a
+pinned character-source attribution/provenance note under
+`public/assets/licenses/quaternius/`. All downloaded provenance files are
+verified against their pinned Git blob hashes before models are enabled.
+The authoritative author pages also identify the Animated Knight and Animated
+Monster releases as CC0. File hashes prove the selected source bytes have not
+changed, not independent copyright ownership.
+
+Some curated GLBs are compressed with `EXT_meshopt_compression`:
+`AssetManager` configures `GLTFLoader.setMeshoptDecoder(MeshoptDecoder)`
+so the browser can actually decode those files. If converting your own models
+with Draco or KTX2 instead, add the corresponding loader support explicitly.
+
+The `Verify licensed visual asset bootstrap` GitHub Actions workflow builds
+with the **real downloaded GLBs** and publishes a downloadable
+`eldermere-quaternius-visual-preview` artifact (`dist/`, 7-day retention).
+CI verifies install integrity, model metadata, TypeScript and bundling; it does
+**not** replace visual QA of animations, house joints, camera and collisions.
+
 ## Directory Convention
 
 Place optimized `.glb` assets under `public/assets/`:
@@ -10,8 +62,8 @@ Place optimized `.glb` assets under `public/assets/`:
 public/assets/
 ├── installed-packs.json              # Lists active manifest IDs to load at startup
 ├── characters/
-│   ├── adventurer_hero.glb           # KayKit Adventurers (e.g., Rogue / Ranger / Knight)
-│   └── skeleton_warrior.glb          # KayKit Skeletons (Milestone 2 enemy)
+│   ├── adventurer_hero.glb           # Quaternius Animated Knight CC0 starter
+│   └── skeleton_warrior.glb          # Quaternius Animated Monster CC0 starter
 ├── animations/
 │   └── adventurer_locomotion.glb     # KayKit Character Animations / Mixamo clips
 ├── buildings/
@@ -68,9 +120,10 @@ At startup, `AssetManager` reads `installed-packs.json`, preloads only the liste
 
 After installing the approved GLBs and listing their manifest IDs, the game:
 - Swaps the playable character when `adventurer_hero` is available, with compatible animation clips.
-- Swaps **non-interactive cottages only** when `medieval_house_a` is available. The interactive tavern and blacksmith retain their procedural geometry; the existing cottage gameplay colliders remain authoritative.
-- Upgrades up to 12 trees per species (`pine_tree`, `oak_tree`) while keeping the remaining forest as performant procedural `InstancedMesh` objects.
-- Uses `skeleton_warrior_future` as the visual model for the first forest enemy if installed.
+- Assembles non-interactive cottages from Quaternius modular walls, window/door and roof modules when present; `medieval_house_a` remains a supported whole-house fallback. Interactive tavern/blacksmith and their colliders are preserved.
+- Upgrades up to 12 trees per species with deterministic alternate silhouettes and a quality limit, while retaining instanced procedural background vegetation.
+- Uses `skeleton_warrior_future` for the forest enemy including built-in clips when available.
+- Adds authored wagon, fences, rocks and flower details through `WorldDecorations` with a simple wagon collider.
 
 Imported assets are fit into the existing world footprints. Some assets may need manual orientation, scale, or collision adjustment in Blender. This is not a guarantee of correct silhouettes, door placement, or animation retargeting.
 

@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { fitModelToBounds } from '../assets/ModelPlacement';
+import { createQuaterniusCottage } from './CottagePrefab';
+import { WorldDecorations } from './WorldDecorations';
 import { QualityPreset } from '../config/constants';
 import { VILLAGE_BUILDINGS } from '../config/worldData';
 import { CollisionSystem } from '../core/CollisionSystem';
@@ -24,6 +26,7 @@ export class WorldBuilder {
   readonly root = new THREE.Group();
   readonly water: WaterSystem;
   readonly props: EnvironmentProps;
+  readonly decorations: WorldDecorations;
 
   private terrainMesh: THREE.Mesh;
   private villageBuildingModels = new Map<string, THREE.Group>();
@@ -72,6 +75,8 @@ export class WorldBuilder {
     // 5. Instanced Vegetation & Environmental Storytelling Props
     this.props = new EnvironmentProps(materials, collisions);
     this.root.add(this.props.group);
+    this.decorations = new WorldDecorations(collisions);
+    this.root.add(this.decorations.group);
 
     scene.add(this.root);
   }
@@ -83,22 +88,27 @@ export class WorldBuilder {
    * The explorable tavern and its working door remain procedural for now.
    */
   installExternalBuildingAssets(assets: AssetManager): number {
-    if (!assets.isInstalled('medieval_house_a')) return 0;
-
     let replaced = 0;
     for (const def of VILLAGE_BUILDINGS) {
       if (def.kind !== 'cottage_slate' && def.kind !== 'cottage_thatch') continue;
-
       const original = this.villageBuildingModels.get(def.id);
-      const asset = assets.instantiateModel('medieval_house_a');
-      if (!original || !asset) continue;
+      if (!original) continue;
 
-      const model = asset.root;
       const width = def.kind === 'cottage_slate' ? 7.4 : 6.6;
       const depth = def.kind === 'cottage_slate' ? 5.8 : 5.4;
-      if (!fitModelToBounds(model, { maxWidth: width, maxDepth: depth, maxHeight: 6.2 })) {
-        continue;
-      }
+      const modular = createQuaterniusCottage(assets, {
+        width, depth, height: 3.35,
+        roof: def.kind === 'cottage_slate' ? 'modular_roof_large' : 'modular_roof_small',
+      });
+
+      // Fallback for custom whole-house assets already supported by Milestone 1.
+      const whole = modular ? null : assets.instantiateModel('medieval_house_a');
+      if (!modular && !whole) continue;
+
+      const model = modular ?? whole!.root;
+      if (!modular && !fitModelToBounds(model, {
+        maxWidth: width, maxDepth: depth, maxHeight: 6.2,
+      })) continue;
 
       const replacement = new THREE.Group();
       replacement.name = `GLB_${def.id}`;
@@ -156,5 +166,6 @@ export class WorldBuilder {
     this.archGeometries.length = 0;
     this.water.dispose();
     this.props.dispose();
+    this.decorations.dispose();
   }
 }
