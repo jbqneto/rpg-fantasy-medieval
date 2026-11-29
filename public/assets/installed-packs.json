@@ -1,0 +1,5 @@
+{
+  "version": "1.0.0",
+  "note": "List installed external GLB asset IDs from src/assets/AssetManifest.ts after placing downloaded CC0/QAL packs into public/assets/.",
+  "installed": []
+}

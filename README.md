@@ -1,11 +1,77 @@
-<div align="center">
+# Vale of Eldermere — 3D Medieval High-Fantasy Action RPG Foundation
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+An original, real-time 3D medieval high-fantasy open-world RPG exploration vertical slice built with **Three.js**, **TypeScript**, **Rapier 3D** (`@dimforge/rapier3d-compat`), **THREE.AnimationMixer**, **Vite**, and **Vitest**.
 
-  <h1>Built with AI Studio</h2>
+Inspired by the atmospheric exploration, grounded world-building, and sense of discovery of classic high-fantasy action RPGs — featuring 100% original locations, lore, architecture, and systems engineered as an extensible foundation for Milestone 2 combat, NPCs, quests, and progression.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+---
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Implemented Milestone 1 Features
 
-</div>
+- **Cohesive Traversable Fantasy Region (`Vale of Eldermere`)**:
+  - Continuous open alpine valley with rolling meadows, granite cliffs, distant snow-dusted peaks, cobble/dirt road splines, and zero teleportation.
+  - **Oakhaven Village**: Half-timbered cottages, blacksmith forge, market stalls, a **fenced village farm**, and **The Golden Antler Tavern** with a hinged interactive door (`E`) and **walkable furnished interior**.
+  - **Highspire Keep**: Multi-tower hilltop fortress overlooking the valley from its northern bluff.
+  - **Mirror Tarn, Silverbrook River & Highspire Falls**: Glacial lake, cascading waterfall, and the curved **Old Arch Bridge**.
+  - **Whisperwood, Mossgate Ruins, Sunken Watch & Hollowdeep Cavern**: Enchanted pine/oak forest with glowing wisps, weathered ruins, and a **walkable 10m-deep cavern rune chamber**.
+- **Third-Person Character & `THREE.AnimationMixer`**:
+  - Original **Hooded Ranger** with cloak, hood, leather cuirass, burnished pauldron, recurve bow, and quiver.
+  - Smooth 6-state crossfaded animation state machine (`idle`, `walk`, `run`, `jumpStart`, `falling`, `landing`) driven by `THREE.AnimationMixer`, ready to swap in external KayKit/Mixamo `.glb` characters & clips via `AssetManager`.
+- **Rapier 3D Physics & Fixed-Timestep Simulation**:
+  - `@dimforge/rapier3d-compat` WASM world with `KinematicCharacterController`, collision group bitmasks, slope limits, wall sliding, dynamic door collider toggling, and deterministic `1/60s` fixed-step simulation (`FixedStepAccumulator`).
+  - Analytical spatial-hash backup for continuous terrain/deck elevation, valley bounds, and collision-aware third-person camera clamping.
+- **Responsive Controls, Game States & Thin Semantic HUD**:
+  - `WASD` / Arrows to move, `Shift` to sprint, `Space` to jump (with coyote time + jump buffering), `E` to inspect landmarks or open/close the Tavern door, `Esc` for the **Pause Menu**, `H` to collapse/expand controls, `M` to mute audio.
+  - Pointer Lock with seamless click-and-drag fallback, mouse wheel zoom, configurable look sensitivity, 3 lighting presets (`Golden Hour`, `Morning Mist`, `Twilight Dusk`), and 3 quality presets (`Low`, `Medium`, `High`).
+  - Top-center landmark compass, region discovery banners, lore inspection dialog, and procedural Web Audio ambient soundscape & surface-aware footsteps.
+- **Asset Pipeline & Action RPG Contracts**:
+  - Centralized `AssetManifest` + `AssetManager` (`GLTFLoader`, `SkeletonUtils.clone`, zero-404 `installed-packs.json` auto-detection).
+  - Pure, unit-tested `CombatContracts` (`src/combat/CombatContracts.ts`) for attributes, derived stats, weapons, armor mitigation, blocking, and future enemy archetypes.
+
+---
+
+## Setup & Commands
+
+```bash
+# Install dependencies
+npm install
+
+# Run development server (http://localhost:3000)
+npm run dev
+
+# Run TypeScript typecheck
+npm run lint
+
+# Run Vitest unit test suite
+npm test
+
+# Build production bundle
+npm run build
+```
+
+---
+
+## Documentation
+
+- [`docs/architecture.md`](./docs/architecture.md) — Engine architecture, fixed-timestep loop, Rapier 3D integration, `AnimationMixer`, and extension points.
+- [`docs/world-design.md`](./docs/world-design.md) — Region map, landmark coordinates, sightlines, and road connectivity.
+- [`docs/asset-pipeline.md`](./docs/asset-pipeline.md) — Blender normalization, `glTF-Transform` optimization, and installing external `.glb` packs.
+- [`docs/THIRD_PARTY_ASSETS.md`](./docs/THIRD_PARTY_ASSETS.md) — Curated CC0/QAL asset packs, official URLs, and license verification notes.
+
+---
+
+## Known Limitations (Milestone 1)
+
+- External `.glb` asset packs (KayKit, Quaternius, Kenney) are configured in `AssetManifest` and `docs/asset-pipeline.md`, but are not pre-bundled in `public/assets/` due to manual download/license verification requirements; the game renders with built-in procedural meshes and textures until external packs are added to `public/assets/installed-packs.json`.
+- Real-time combat, enemies, dialogue trees, quests, and inventory are intentionally deferred to Milestone 2 (pure contracts and anchor points are in place).
+- Software WebGL fallback automatically disables shadows/antialiasing and paces frames to keep headless/software browsers responsive.
+
+---
+
+## Milestone 2 Roadmap
+
+1. **Real-Time Action Combat**: Wire `CombatContracts` into player melee/bow swings, stamina drain, directional blocking, dodge rolls, and Rapier melee arc hit queries.
+2. **Enemies & Encounter AI**: Spawn `FUTURE_ENEMY_ARCHETYPES` (e.g., Hollowdeep Restless Guards) with patrol, aggro/leash radii, telegraphing, and hit reactions.
+3. **NPCs, Dialogue & Quests**: Populate `FUTURE_NPC_ANCHORS` across Oakhaven Village and Highspire Keep with branching dialogue and landmark-driven quest objectives.
+4. **Inventory, Equipment & Save/Load**: Add loot tables, weapon/armor socket attachment, and persistent save slots.
+5. **External GLB Pack Upgrade**: Drop in optimized KayKit/Quaternius/Kenney `.glb` packs via `public/assets/installed-packs.json`.

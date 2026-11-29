@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+:root {
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --hud-surface: rgba(16, 18, 23, 0.86);
+  --hud-surface-strong: rgba(14, 16, 21, 0.94);
+  --hud-border: rgba(218, 197, 158, 0.22);
+  --hud-text: #f4efe6;
+  --hud-muted: #b7aea0;
+  --hud-accent: #d8a34a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: var(--font-body);
+  background-color: #0e1116;
+  color: var(--hud-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom hairline range slider for sensitivity without browser defaults */
+input[type='range'].eld-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(218, 197, 158, 0.24);
+  outline: none;
+}
+
+input[type='range'].eld-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #d8a34a;
+  border: 2px solid #15181f;
+  cursor: pointer;
+}
+
+input[type='range'].eld-slider::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #d8a34a;
+  border: 2px solid #15181f;
+  cursor: pointer;
+}

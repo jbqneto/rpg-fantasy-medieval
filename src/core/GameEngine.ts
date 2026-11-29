@@ -1,0 +1,659 @@
+import * as THREE from 'three';
+import { AssetManager } from '../assets/AssetManager';
+import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
+import {
+  CAMERA_CONFIG,
+  INTERACTION_CONFIG,
+  LightingPresetId,
+  QUALITY_PRESETS,
+  QualityPresetId,
+  STORAGE_KEYS,
+} from '../config/constants';
+import { InteractableDefinition, REGIONS, RegionDefinition } from '../config/worldData';
+import { PhysicsWorld } from '../physics/PhysicsWorld';
+import { PlayerController } from '../player/PlayerController';
+import { RangerModel } from '../player/RangerModel';
+import { LightingSystem } from '../rendering/LightingSystem';
+import { MaterialLibrary } from '../rendering/MaterialLibrary';
+import { AudioSystem } from '../systems/AudioSystem';
+import { InteractionSystem } from '../systems/InteractionSystem';
+import { WorldBuilder } from '../world/WorldBuilder';
+import { CollisionSystem } from './CollisionSystem';
+import { GameplayExtensionRegistry, WorldEventBus } from './EventBus';
+import { FixedStepAccumulator } from './GameLoop';
+import { GameState, GameStateMachine } from './GameStateMachine';
+import { InputManager } from './InputManager';
+
+export interface CompassLandmarkMarker {
+  id: string;
+  name: string;
+  icon: RegionDefinition['icon'];
+  relativeAngle: number; // radians, 0 = dead ahead, positive = right
+  distance: number;
+}
+
+export interface HudSnapshot {
+  gameState: GameState;
+  loadingProgress: number;
+  loadingLabel: string;
+  tavernDoorOpen: boolean;
+  currentRegionName: string;
+  currentRegionSubtitle: string;
+  bannerRegion: RegionDefinition | null;
+  focusedInteractable: InteractableDefinition | null;
+  activeLore: InteractableDefinition | null;
+  cameraYaw: number;
+  landmarks: CompassLandmarkMarker[];
+  pointerLocked: boolean;
+  audioMuted: boolean;
+  quality: QualityPresetId;
+  lighting: LightingPresetId;
+  sensitivity: number;
+  collisionFlash: number;
+  webglLost: boolean;
+}
+
+export interface GameEngineCallbacks {
+  onHudUpdate: (snapshot: HudSnapshot) => void;
+  onToggleHud?: () => void;
+}
+
+function detectSoftwareWebGL(): boolean {
+  try {
+    const probeCanvas = document.createElement('canvas');
+    const gl = probeCanvas.getContext('webgl2');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param) ?? '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  } catch {
+    return true;
+  }
+}
+
+function readStoredQuality(): QualityPresetId {
+  try {
+    const v = localStorage.getItem(STORAGE_KEYS.QUALITY);
+    if (v === 'low' || v === 'medium' || v === 'high') return v;
+  } catch {
+    // ignore storage errors
+  }
+  return 'medium';
+}
+
+function readStoredLighting(): LightingPresetId {
+  try {
+    const v = localStorage.getItem(STORAGE_KEYS.LIGHTING);
+    if (v === 'golden' || v === 'mist' || v === 'dusk') return v;
+  } catch {
+    // ignore
+  }
+  return 'golden';
+}
+
+function readStoredSensitivity(): number {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.SENSITIVITY);
+    if (raw) {
+      const n = Number(raw);
+      if (!Number.isNaN(n)) {
+        return THREE.MathUtils.clamp(n, CAMERA_CONFIG.MIN_SENSITIVITY, CAMERA_CONFIG.MAX_SENSITIVITY);
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return CAMERA_CONFIG.DEFAULT_SENSITIVITY;
+}
+
+export class GameEngine {
+  readonly events = new WorldEventBus();
+  readonly extensions = new GameplayExtensionRegistry();
+  readonly stateMachine = new GameStateMachine('loading');
+
+  private container: HTMLElement;
+  private callbacks: GameEngineCallbacks;
+  private isSoftwareGl: boolean;
+  private renderer: THREE.WebGLRenderer;
+  private scene: THREE.Scene;
+  private collisions: CollisionSystem;
+  private physics: PhysicsWorld;
+  private assets: AssetManager;
+  private loop = new FixedStepAccumulator();
+  private materials: MaterialLibrary;
+  private lighting: LightingSystem;
+  private world: WorldBuilder;
+  private rangerModel: RangerModel;
+  private player: PlayerController;
+  private thirdPersonCamera: ThirdPersonCamera;
+  private interactions: InteractionSystem;
+  private audio: AudioSystem;
+  private input: InputManager;
+
+  private qualityId: QualityPresetId;
+  private lightingId: LightingPresetId;
+  private activeLore: InteractableDefinition | null = null;
+  private bannerRegion: RegionDefinition | null = null;
+  private bannerTimeoutId: number | null = null;
+  private webglLost = false;
+  private loadingProgress = 0.15;
+  private loadingLabel = 'Initializing physics and valley terrain...';
+  private disposed = false;
+
+  private running = false;
+  private frameId = 0;
+  private lastTimestamp = 0;
+  private elapsed = 0;
+  private hudSyncTimer = 0;
+  private resizeObserver: ResizeObserver;
+
+  constructor(container: HTMLElement, callbacks: GameEngineCallbacks) {
+    this.container = container;
+    this.callbacks = callbacks;
+    this.isSoftwareGl = detectSoftwareWebGL();
+
+    this.qualityId = readStoredQuality();
+    this.lightingId = readStoredLighting();
+    const initialSensitivity = readStoredSensitivity();
+
+    // 1. Renderer setup with modern color pipeline & software WebGL guard
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !this.isSoftwareGl,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const width = Math.max(1, container.clientWidth);
+    const height = Math.max(1, container.clientHeight);
+    this.renderer.setSize(width, height);
+    this.renderer.domElement.style.display = 'block';
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    this.renderer.domElement.style.cursor = 'grab';
+    this.renderer.domElement.style.touchAction = 'none';
+    container.appendChild(this.renderer.domElement);
+
+    // 2. Core Three.js Scene, PhysicsWorld, AssetManager & World
+    this.scene = new THREE.Scene();
+    this.collisions = new CollisionSystem();
+    this.physics = new PhysicsWorld();
+    this.assets = new AssetManager();
+
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    this.materials = new MaterialLibrary(maxAniso, this.isSoftwareGl);
+    this.lighting = new LightingSystem(this.scene, this.renderer, this.lightingId, this.isSoftwareGl);
+    this.world = new WorldBuilder(this.scene, this.materials, this.collisions);
+
+    // 3. Playable Hooded Ranger & Third-Person Camera
+    this.rangerModel = new RangerModel(this.materials);
+    this.scene.add(this.rangerModel.group);
+    this.rangerModel.attachEffectsToScene(this.scene);
+
+    this.player = new PlayerController(this.rangerModel, this.collisions);
+    this.thirdPersonCamera = new ThirdPersonCamera(width / height);
+    this.interactions = new InteractionSystem(this.scene);
+    this.audio = new AudioSystem();
+
+    // 4. Input Manager (Pointer Lock + Click-Drag Fallback)
+    this.input = new InputManager(this.renderer.domElement, {
+      onInteract: () => this.handleInteractPress(),
+      onToggleHud: () => {
+        if (this.stateMachine.isPlaying()) {
+          this.callbacks.onToggleHud?.();
+        }
+      },
+      onToggleAudio: () => {
+        this.audio.toggleMute();
+        this.pushHudSnapshot();
+      },
+      onEscape: () => this.handleEscapePress(),
+      onPointerLockChange: (locked) => {
+        this.renderer.domElement.style.cursor = locked ? 'none' : 'grab';
+        this.pushHudSnapshot();
+      },
+      onUserGesture: () => {
+        this.audio.unlock();
+      },
+    });
+    this.input.setSensitivity(initialSensitivity);
+    this.input.setMovementBlocked(true); // Unlocked as soon as async init completes
+
+    // 5. Event Subscriptions (Region discovery banners & future extension hooks)
+    this.events.on('regionEntered', ({ region }) => {
+      this.showRegionBanner(region);
+    });
+
+    this.extensions.initialize({
+      events: this.events,
+      getPlayerPosition: () => ({
+        x: this.player.position.x,
+        y: this.player.position.y,
+        z: this.player.position.z,
+      }),
+      getCurrentRegionId: () => this.interactions.currentRegion?.id ?? null,
+    });
+
+    // Apply initial quality preset
+    this.applyQualityPreset(this.qualityId);
+
+    // Initial camera & atmosphere frame before pre-compile
+    this.thirdPersonCamera.update(
+      0.016,
+      this.player.position,
+      false,
+      this.input,
+      this.collisions,
+    );
+    this.lighting.update(0.016, 0, this.player.position, this.renderer);
+
+    // Pre-warm shaders on hardware GPUs (skipped on software WebGL)
+    if (!this.isSoftwareGl) {
+      this.renderer.compile(this.scene, this.thirdPersonCamera.camera);
+    }
+
+    // Bind WebGL context loss & responsive resizing
+    this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost, false);
+    this.renderer.domElement.addEventListener('webglcontextrestored', this.onContextRestored, false);
+
+    this.resizeObserver = new ResizeObserver(() => this.handleResize());
+    this.resizeObserver.observe(container);
+    window.addEventListener('resize', this.handleResize);
+
+    // Start async Rapier 3D & AssetManager initialization
+    void this.initializeAsync();
+
+    // Push initial HUD snapshot & start loop
+    this.pushHudSnapshot();
+    this.running = true;
+    this.lastTimestamp = performance.now();
+    this.tick();
+  }
+
+  private async initializeAsync(): Promise<void> {
+    this.loadingProgress = 0.35;
+    this.loadingLabel = 'Starting Rapier 3D physics world...';
+    this.pushHudSnapshot();
+
+    const [physicsReady] = await Promise.all([
+      this.physics.init(),
+      this.assets.preloadInstalled((prog) => {
+        if (this.disposed) return;
+        const frac = prog.total > 0 ? prog.loaded / prog.total : 1;
+        this.loadingProgress = 0.4 + frac * 0.5;
+        this.loadingLabel = `Loading ${prog.currentLabel}...`;
+        this.pushHudSnapshot();
+      }),
+    ]);
+
+    if (this.disposed) return;
+
+    if (physicsReady) {
+      this.collisions.attachPhysicsWorld(this.physics);
+      this.physics.createPlayerCapsule(
+        this.player.position.x,
+        this.player.position.y,
+        this.player.position.z,
+      );
+    }
+
+    // Upgrade hero character automatically if user installed a KayKit/glTF hero pack
+    const externalHero = this.assets.instantiateModel('adventurer_hero');
+    if (externalHero) {
+      const extraClips = this.assets.instantiateModel('adventurer_animations')?.animations ?? [];
+      this.rangerModel.attachExternalModel(externalHero.root, [
+        ...externalHero.animations,
+        ...extraClips,
+      ]);
+    }
+
+    this.loadingProgress = 1;
+    this.loadingLabel = 'Ready';
+    this.stateMachine.transition('playing');
+    this.input.setMovementBlocked(false);
+    this.loop.reset();
+    this.pushHudSnapshot();
+  }
+
+  setQuality(presetId: QualityPresetId): void {
+    this.qualityId = presetId;
+    try {
+      localStorage.setItem(STORAGE_KEYS.QUALITY, presetId);
+    } catch {
+      // ignore
+    }
+    this.applyQualityPreset(presetId);
+    this.pushHudSnapshot();
+  }
+
+  private applyQualityPreset(presetId: QualityPresetId): void {
+    const preset = QUALITY_PRESETS[presetId];
+    const dpr = this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, preset.pixelRatioCap);
+    this.renderer.setPixelRatio(dpr);
+    this.renderer.shadowMap.enabled = !this.isSoftwareGl && preset.shadowsEnabled;
+    this.renderer.shadowMap.needsUpdate = true;
+    this.lighting.applyQuality(preset, this.isSoftwareGl);
+    this.world.applyQuality(preset);
+  }
+
+  setLighting(presetId: LightingPresetId): void {
+    this.lightingId = presetId;
+    try {
+      localStorage.setItem(STORAGE_KEYS.LIGHTING, presetId);
+    } catch {
+      // ignore
+    }
+    this.lighting.setPreset(presetId);
+    this.pushHudSnapshot();
+  }
+
+  setSensitivity(value: number): void {
+    this.input.setSensitivity(value);
+    try {
+      localStorage.setItem(STORAGE_KEYS.SENSITIVITY, String(value));
+    } catch {
+      // ignore
+    }
+    this.pushHudSnapshot();
+  }
+
+  toggleAudio(): void {
+    this.audio.toggleMute();
+    this.pushHudSnapshot();
+  }
+
+  pauseGame(): void {
+    if (!this.stateMachine.canTransition('paused')) return;
+    this.stateMachine.transition('paused');
+    this.input.setMovementBlocked(true);
+    this.input.exitPointerLock();
+    this.loop.reset();
+    this.pushHudSnapshot();
+  }
+
+  resumeGame(): void {
+    if (!this.stateMachine.isPaused()) return;
+    this.stateMachine.transition('playing');
+    this.input.setMovementBlocked(false);
+    this.loop.reset();
+    this.pushHudSnapshot();
+  }
+
+  closeLore(): void {
+    if (!this.activeLore) return;
+    this.activeLore = null;
+    if (this.stateMachine.isInspecting()) {
+      this.stateMachine.transition('playing');
+    }
+    this.input.setMovementBlocked(false);
+    this.pushHudSnapshot();
+  }
+
+  triggerInspect(): void {
+    this.handleInteractPress();
+  }
+
+  setVirtualMove(x: number, z: number): void {
+    this.input.setVirtualMove(x, z);
+  }
+
+  setVirtualSprint(active: boolean): void {
+    this.input.setVirtualSprint(active);
+  }
+
+  triggerVirtualJump(): void {
+    this.input.triggerVirtualJump();
+  }
+
+  private handleEscapePress(): void {
+    if (this.stateMachine.isInspecting() || this.activeLore) {
+      this.closeLore();
+      return;
+    }
+    if (this.stateMachine.isPlaying()) {
+      this.pauseGame();
+    } else if (this.stateMachine.isPaused()) {
+      this.resumeGame();
+    }
+  }
+
+  private handleInteractPress(): void {
+    if (this.stateMachine.getState() === 'loading' || this.stateMachine.isPaused()) {
+      return;
+    }
+    if (this.activeLore) {
+      this.closeLore();
+      return;
+    }
+    const focused = this.interactions.focused;
+    if (!focused) return;
+
+    if (focused.action === 'toggle_door') {
+      this.world.toggleTavernDoor();
+      this.audio.playInspectChime();
+      this.events.emit('interactableActivated', { interactable: focused });
+      this.pushHudSnapshot();
+      return;
+    }
+
+    this.activeLore = focused;
+    this.stateMachine.transition('inspecting');
+    this.input.setMovementBlocked(true);
+    this.input.exitPointerLock();
+    this.audio.playInspectChime();
+    this.events.emit('interactableActivated', { interactable: focused });
+    this.pushHudSnapshot();
+  }
+
+  private showRegionBanner(region: RegionDefinition): void {
+    this.bannerRegion = region;
+    if (this.bannerTimeoutId !== null) {
+      window.clearTimeout(this.bannerTimeoutId);
+    }
+    this.bannerTimeoutId = window.setTimeout(() => {
+      this.bannerRegion = null;
+      this.pushHudSnapshot();
+    }, INTERACTION_CONFIG.REGION_BANNER_DURATION_MS);
+    this.pushHudSnapshot();
+  }
+
+  private handleResize = (): void => {
+    if (!this.container) return;
+    const width = Math.max(1, this.container.clientWidth);
+    const height = Math.max(1, this.container.clientHeight);
+    this.thirdPersonCamera.resize(width / height);
+    this.renderer.setSize(width, height);
+  };
+
+  private onContextLost = (e: Event): void => {
+    e.preventDefault();
+    this.webglLost = true;
+    this.pushHudSnapshot();
+  };
+
+  private onContextRestored = (): void => {
+    this.webglLost = false;
+    this.applyQualityPreset(this.qualityId);
+    this.pushHudSnapshot();
+  };
+
+  private afterDraw(cb: () => void): void {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    if (!gl || typeof gl.fenceSync !== 'function') {
+      this.frameId = window.setTimeout(cb, 80);
+      return;
+    }
+    const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    const poll = () => {
+      if (!this.running) {
+        if (sync) gl.deleteSync(sync);
+        return;
+      }
+      const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+      if (state === gl.UNSIGNALED) {
+        this.frameId = window.setTimeout(poll, 5);
+      } else {
+        if (sync) gl.deleteSync(sync);
+        this.frameId = window.setTimeout(cb, 80);
+      }
+    };
+    this.frameId = window.setTimeout(poll, 5);
+  }
+
+  private tick = (): void => {
+    if (!this.running) return;
+
+    const now = performance.now();
+    const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastTimestamp) / 1000));
+    this.lastTimestamp = now;
+
+    const isPlaying = this.stateMachine.isPlaying();
+    const isPaused = this.stateMachine.isPaused();
+
+    if (!this.webglLost) {
+      this.loop.advance(rawDt, !isPlaying, {
+        onFixedUpdate: (fixedDt) => {
+          this.player.fixedUpdate(
+            fixedDt,
+            this.thirdPersonCamera.yaw,
+            this.input,
+            this.collisions,
+            this.physics,
+            this.events,
+            this.audio,
+          );
+        },
+        onRenderUpdate: (dt) => {
+          if (!isPaused) {
+            this.elapsed += dt;
+            this.player.updateVisuals(dt);
+            this.materials.update(this.elapsed, this.lighting.getLanternBoost());
+            this.world.update(
+              dt,
+              this.elapsed,
+              this.lighting.getLanternBoost(),
+              this.lighting.getWispBoost(),
+            );
+          }
+
+          if (isPlaying) {
+            this.thirdPersonCamera.update(
+              dt,
+              this.player.position,
+              this.player.isSprinting,
+              this.input,
+              this.collisions,
+            );
+            this.interactions.update(dt, this.elapsed, this.player.position, this.events);
+            this.audio.update(dt, this.elapsed, this.player.position);
+            this.extensions.update(dt);
+          }
+
+          // Lighting always updates so live preset changes inside Pause Menu render immediately
+          this.lighting.update(dt, this.elapsed, this.player.position, this.renderer);
+          this.renderer.render(this.scene, this.thirdPersonCamera.camera);
+        },
+      });
+    }
+
+    // Throttled HUD snapshot push
+    this.hudSyncTimer += rawDt;
+    if (this.hudSyncTimer >= INTERACTION_CONFIG.HUD_SYNC_INTERVAL) {
+      this.hudSyncTimer = 0;
+      this.pushHudSnapshot();
+    }
+
+    // Schedule next frame (GPU rAF vs Software WebGL fence-synced pacing)
+    if (this.isSoftwareGl) {
+      this.afterDraw(this.tick);
+    } else {
+      this.frameId = requestAnimationFrame(this.tick);
+    }
+  };
+
+  private pushHudSnapshot(): void {
+    // Compute relative compass bearings for every major region landmark
+    // Camera forward vector is (-sin(yaw), -cos(yaw))
+    const fwdX = -Math.sin(this.thirdPersonCamera.yaw);
+    const fwdZ = -Math.cos(this.thirdPersonCamera.yaw);
+    const rightX = Math.cos(this.thirdPersonCamera.yaw);
+    const rightZ = -Math.sin(this.thirdPersonCamera.yaw);
+
+    const landmarks: CompassLandmarkMarker[] = REGIONS.map((reg) => {
+      const dx = reg.x - this.player.position.x;
+      const dz = reg.z - this.player.position.z;
+      const distance = Math.round(Math.hypot(dx, dz));
+      const fwdDot = dx * fwdX + dz * fwdZ;
+      const rightDot = dx * rightX + dz * rightZ;
+      const relativeAngle = Math.atan2(rightDot, fwdDot); // 0 = dead ahead, +pi/2 = right
+      return {
+        id: reg.id,
+        name: reg.name,
+        icon: reg.icon,
+        relativeAngle,
+        distance,
+      };
+    });
+
+    this.callbacks.onHudUpdate({
+      gameState: this.stateMachine.getState(),
+      loadingProgress: this.loadingProgress,
+      loadingLabel: this.loadingLabel,
+      tavernDoorOpen: this.world.isTavernDoorOpen(),
+      currentRegionName: this.interactions.currentRegion?.name ?? 'Eldermere Valley',
+      currentRegionSubtitle:
+        this.interactions.currentRegion?.subtitle ?? 'Highland trails and sunlit meadows',
+      bannerRegion: this.bannerRegion,
+      focusedInteractable: this.interactions.focused,
+      activeLore: this.activeLore,
+      cameraYaw: this.thirdPersonCamera.yaw,
+      landmarks,
+      pointerLocked: this.input.isPointerLocked(),
+      audioMuted: this.audio.isMuted(),
+      quality: this.qualityId,
+      lighting: this.lightingId,
+      sensitivity: this.input.getSensitivity(),
+      collisionFlash: this.player.collisionPulse,
+      webglLost: this.webglLost,
+    });
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    this.running = false;
+    cancelAnimationFrame(this.frameId);
+    clearTimeout(this.frameId);
+    if (this.bannerTimeoutId !== null) {
+      window.clearTimeout(this.bannerTimeoutId);
+    }
+
+    this.resizeObserver.disconnect();
+    window.removeEventListener('resize', this.handleResize);
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.onContextLost);
+    this.renderer.domElement.removeEventListener('webglcontextrestored', this.onContextRestored);
+
+    this.stateMachine.clear();
+    this.extensions.dispose();
+    this.events.clear();
+    this.input.dispose();
+    this.audio.dispose();
+    this.interactions.dispose();
+    this.rangerModel.dispose();
+    this.world.dispose();
+    this.lighting.dispose();
+    this.materials.dispose();
+    this.collisions.clear();
+    this.physics.dispose();
+    this.assets.dispose();
+    this.renderer.dispose();
+
+    if (this.renderer.domElement.parentElement === this.container) {
+      this.container.removeChild(this.renderer.domElement);
+    }
+  }
+}

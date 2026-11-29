@@ -1,0 +1,6 @@
+{
+  "name": "Vale of Eldermere",
+  "description": "A playable 3D medieval high-fantasy RPG exploration vertical slice built with Three.js and TypeScript.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
