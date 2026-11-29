@@ -28,17 +28,21 @@ describe('World, Asset Manifest & Movement Invariants', () => {
       expect(h1).toBe(h2);
     }
 
-    // Interactive tavern door exists and is wired for door toggling
+    // Interactive tavern door & warden barracks door exist and are wired for door toggling
     const tavernDoor = INTERACTABLES.find((item) => item.id === 'tavern_door');
     expect(tavernDoor).toBeDefined();
     expect(tavernDoor?.action).toBe('toggle_door');
 
-    // Oakhaven expanded layout: 14 buildings + 4 market stalls = 18 placements, preserving Tavern, Blacksmith, and 3 city NPC anchors
+    const barracksDoor = INTERACTABLES.find((item) => item.id === 'warden_barracks_door');
+    expect(barracksDoor).toBeDefined();
+    expect(barracksDoor?.action).toBe('toggle_door');
+
+    // Oakhaven expanded layout: 14 buildings + 4 market stalls = 18 placements, preserving Tavern, Blacksmith, 2nd Interior, and 3 city NPC anchors
     expect(VILLAGE_BUILDINGS).toHaveLength(18);
     expect(VILLAGE_BUILDINGS.filter((b) => b.kind === 'market_stall')).toHaveLength(4);
     expect(VILLAGE_BUILDINGS.some((b) => b.id === 'hearth_and_stag_tavern' && b.x === -46 && b.z === 25)).toBe(true);
     expect(VILLAGE_BUILDINGS.some((b) => b.id === 'ironoak_blacksmith' && b.x === -20 && b.z === 14)).toBe(true);
-    expect(VILLAGE_BUILDINGS.some((b) => b.id === 'warden_barracks_interior' && b.x === -33.5 && b.z === 36)).toBe(true);
+    expect(VILLAGE_BUILDINGS.some((b) => b.id === 'warden_barracks_interior' && b.kind === 'guardhouse' && b.x === -33.5 && b.z === 36)).toBe(true);
     expect(FUTURE_NPC_ANCHORS.filter((n) => n.regionId === 'oakhaven')).toHaveLength(3);
   });
 

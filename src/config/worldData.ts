@@ -29,7 +29,7 @@ export type BuildingTypology = 'transverse_hall' | 'gable_front' | 'artisan_chim
 
 export interface BuildingPlacement {
   id: string;
-  kind: 'tavern' | 'blacksmith' | 'cottage_slate' | 'cottage_thatch' | 'market_stall';
+  kind: 'tavern' | 'blacksmith' | 'guardhouse' | 'cottage_slate' | 'cottage_thatch' | 'market_stall';
   x: number;
   z: number;
   rotationY: number;
@@ -266,7 +266,7 @@ export const VILLAGE_BUILDINGS: BuildingPlacement[] = [
   // 2. Via 1 — Overlook Approach & South Entry (includes 2nd Accessible Interior volume at (-31.5, 36.0))
   {
     id: 'warden_barracks_interior',
-    kind: 'cottage_slate',
+    kind: 'guardhouse',
     x: -33.5,
     z: 36,
     rotationY: 0.92,
@@ -447,6 +447,19 @@ export const INTERACTABLES: InteractableDefinition[] = [
     description: 'Heavy iron-banded oak door leading into the warm taproom of The Hearth & Stag.',
     x: -41.2,
     z: 25.3,
+    radius: 3.1,
+    kind: 'door',
+    action: 'toggle_door',
+  },
+  {
+    id: 'warden_barracks_door',
+    label: 'Warden Barracks Door',
+    title: 'Oakhaven Warden Barracks & Apothecary Post',
+    regionName: 'Oakhaven Village',
+    category: 'Interior',
+    description: 'Sturdy timber door of the Warden Outpost guarding the southern approach from the Overlook.',
+    x: -31.1,
+    z: 37.8,
     radius: 3.1,
     kind: 'door',
     action: 'toggle_door',

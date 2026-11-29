@@ -33,6 +33,8 @@ export class WorldBuilder {
   private collisions: CollisionSystem;
   private archGeometries: THREE.BufferGeometry[] = [];
   private tavernDoor: InteractiveDoorHandle | null = null;
+  private interactiveDoors = new Map<string, InteractiveDoorHandle>();
+  private lastFocusedDoorId: string | null = null;
 
   constructor(
     scene: THREE.Scene,
@@ -40,6 +42,7 @@ export class WorldBuilder {
     collisions: CollisionSystem,
   ) {
     this.root.name = 'ValeOfEldermereWorld';
+    this.root.userData.worldBuilder = this;
     this.collisions = collisions;
 
     // 1. Sculpted alpine valley terrain
@@ -58,12 +61,15 @@ export class WorldBuilder {
     this.root.add(buildSunkenWatch(materials, collisions, this.archGeometries));
     this.root.add(buildHollowdeepCavern(materials, collisions, this.archGeometries));
 
-    // 4. Oakhaven Village Buildings (Tavern with explorable interior, Blacksmith, Cottages, Stalls & Farm)
+    // 4. Oakhaven Village Buildings (Tavern & Warden Barracks with explorable interiors, Blacksmith, Cottages, Stalls & Farm)
     const villageGroup = new THREE.Group();
     villageGroup.name = 'OakhavenVillage';
     for (const def of VILLAGE_BUILDINGS) {
       const building = buildVillageBuilding(def, materials, collisions, this.archGeometries, (door) => {
-        this.tavernDoor = door;
+        this.interactiveDoors.set(door.interactableId, door);
+        if (door.interactableId === 'tavern_door') {
+          this.tavernDoor = door;
+        }
       });
       this.villageBuildingModels.set(def.id, building);
       villageGroup.add(building);
@@ -126,15 +132,35 @@ export class WorldBuilder {
     return replaced;
   }
 
+  setFocusedDoorId(interactableId: string | null): void {
+    this.lastFocusedDoorId = interactableId;
+  }
+
+  toggleDoorById(interactableId: string): boolean {
+    const door = this.interactiveDoors.get(interactableId);
+    if (!door) return false;
+    door.isOpen = !door.isOpen;
+    door.targetAngle = door.isOpen ? -Math.PI * 0.56 : 0;
+    this.collisions.setColliderEnabled(door.colliderId, !door.isOpen);
+    return door.isOpen;
+  }
+
+  isDoorOpen(interactableId: string): boolean {
+    return this.interactiveDoors.get(interactableId)?.isOpen ?? false;
+  }
+
   toggleTavernDoor(): boolean {
-    if (!this.tavernDoor) return false;
-    this.tavernDoor.isOpen = !this.tavernDoor.isOpen;
-    this.tavernDoor.targetAngle = this.tavernDoor.isOpen ? -Math.PI * 0.56 : 0;
-    this.collisions.setColliderEnabled(this.tavernDoor.colliderId, !this.tavernDoor.isOpen);
-    return this.tavernDoor.isOpen;
+    const targetId =
+      this.lastFocusedDoorId && this.interactiveDoors.has(this.lastFocusedDoorId)
+        ? this.lastFocusedDoorId
+        : 'tavern_door';
+    return this.toggleDoorById(targetId);
   }
 
   isTavernDoorOpen(): boolean {
+    if (this.lastFocusedDoorId && this.interactiveDoors.has(this.lastFocusedDoorId)) {
+      return this.isDoorOpen(this.lastFocusedDoorId);
+    }
     return this.tavernDoor?.isOpen ?? false;
   }
 
@@ -147,13 +173,13 @@ export class WorldBuilder {
     this.water.update(elapsed);
     this.props.update(elapsed, lanternBoost, wispBoost);
 
-    if (this.tavernDoor) {
-      this.tavernDoor.currentAngle = THREE.MathUtils.lerp(
-        this.tavernDoor.currentAngle,
-        this.tavernDoor.targetAngle,
+    for (const door of this.interactiveDoors.values()) {
+      door.currentAngle = THREE.MathUtils.lerp(
+        door.currentAngle,
+        door.targetAngle,
         1 - Math.exp(-dt * 8.5),
       );
-      this.tavernDoor.pivot.rotation.y = this.tavernDoor.currentAngle;
+      door.pivot.rotation.y = door.currentAngle;
     }
   }
 
@@ -162,6 +188,8 @@ export class WorldBuilder {
     for (const imported of this.importedBuildingModels) imported.removeFromParent();
     this.importedBuildingModels.length = 0;
     this.villageBuildingModels.clear();
+    this.interactiveDoors.clear();
+    this.lastFocusedDoorId = null;
     this.terrainMesh.geometry.dispose();
     for (const g of this.archGeometries) {
       g.dispose();

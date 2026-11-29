@@ -19,8 +19,13 @@ export class InteractionSystem {
   private ringMat: THREE.MeshBasicMaterial;
   private beaconMat: THREE.MeshBasicMaterial;
   private ringScale = 0;
+  private worldRef: { setFocusedDoorId?: (id: string | null) => void } | null = null;
 
   constructor(scene: THREE.Scene) {
+    const worldGroup = scene.children.find((c) => c.name === 'ValeOfEldermereWorld');
+    if (worldGroup && worldGroup.userData.worldBuilder) {
+      this.worldRef = worldGroup.userData.worldBuilder as { setFocusedDoorId?: (id: string | null) => void };
+    }
     // Subtle golden selection ring & floating diamond marker over active interactable
     const ringGeo = new THREE.RingGeometry(0.85, 1.05, 28);
     ringGeo.rotateX(-Math.PI / 2);
@@ -71,6 +76,7 @@ export class InteractionSystem {
 
     if (best !== this.focused) {
       this.focused = best;
+      this.worldRef?.setFocusedDoorId?.(best?.action === 'toggle_door' ? best.id : null);
       events.emit('interactableFocused', { interactable: best });
     }
 
