@@ -1,0 +1,102 @@
+import * as THREE from 'three';
+import { AssetManager } from '../assets/AssetManager';
+import { fitModelToBounds } from '../assets/ModelPlacement';
+import type { CombatPresentationState } from '../combat/CombatSystem';
+
+/**
+ * Owns only the visual representation of an encounter. Game rules never
+ * depend on meshes, materials, animation frames, or scene lifecycle.
+ */
+export class CombatVisuals {
+  private readonly enemyGroup = new THREE.Group();
+  private readonly enemyModel = new THREE.Group();
+  private readonly proceduralModel = new THREE.Group();
+  private readonly geometries: THREE.BufferGeometry[] = [];
+  private readonly materials: THREE.Material[] = [];
+  private readonly skullMaterial: THREE.MeshStandardMaterial;
+  private readonly swordSlash: THREE.Mesh;
+  private slashTime = 0;
+
+  constructor(scene: THREE.Scene, initialState: CombatPresentationState) {
+    this.enemyGroup.name = 'HollowdeepRestlessGuard';
+    this.enemyGroup.add(this.enemyModel);
+    this.enemyModel.add(this.proceduralModel);
+
+    const bone = new THREE.MeshStandardMaterial({ color: 0xd0c9ad, roughness: 0.88 });
+    const iron = new THREE.MeshStandardMaterial({ color: 0x626b72, metalness: 0.55, roughness: 0.5 });
+    this.materials.push(bone, iron);
+    this.skullMaterial = bone;
+
+    const addPart = (
+      geometry: THREE.BufferGeometry,
+      material: THREE.Material,
+      x: number, y: number, z: number,
+    ): void => {
+      this.geometries.push(geometry);
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      this.proceduralModel.add(mesh);
+    };
+
+    addPart(new THREE.SphereGeometry(0.29, 10, 8), bone, 0, 1.57, 0);
+    addPart(new THREE.BoxGeometry(0.55, 0.65, 0.25), iron, 0, 1.05, 0);
+    addPart(new THREE.CylinderGeometry(0.1, 0.13, 0.69, 6), bone, -0.19, 0.44, 0);
+    addPart(new THREE.CylinderGeometry(0.1, 0.13, 0.69, 6), bone, 0.19, 0.44, 0);
+    addPart(new THREE.CylinderGeometry(0.075, 0.1, 0.65, 6), bone, -0.39, 1.09, 0);
+    addPart(new THREE.CylinderGeometry(0.075, 0.1, 0.65, 6), bone, 0.39, 1.09, 0);
+    addPart(new THREE.BoxGeometry(0.1, 0.7, 0.13), iron, 0.48, 0.98, 0.13);
+
+    const slashMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffd18c,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    });
+    this.materials.push(slashMaterial);
+    const slashGeometry = new THREE.TorusGeometry(1.4, 0.055, 6, 28, Math.PI * 0.9);
+    this.geometries.push(slashGeometry);
+    this.swordSlash = new THREE.Mesh(slashGeometry, slashMaterial);
+    this.swordSlash.visible = false;
+    scene.add(this.swordSlash, this.enemyGroup);
+    this.sync(initialState);
+  }
+
+  installEnemyModel(assets: AssetManager): boolean {
+    if (!assets.isInstalled('skeleton_warrior_future')) return false;
+    const model = assets.instantiateModel('skeleton_warrior_future');
+    if (!model || !fitModelToBounds(model.root, { targetHeight: 1.8 })) return false;
+    this.enemyModel.add(model.root);
+    this.proceduralModel.visible = false;
+    return true;
+  }
+
+  showSwordSlash(player: THREE.Vector3, facingYaw: number): void {
+    this.slashTime = 0.17;
+    this.swordSlash.visible = true;
+    this.swordSlash.position.set(player.x, player.y + 1.05, player.z);
+    this.swordSlash.rotation.set(0, -facingYaw, 0);
+  }
+
+  sync(state: CombatPresentationState): void {
+    this.enemyGroup.position.set(state.x, state.y, state.z);
+    this.enemyGroup.rotation.y = state.yaw;
+    this.enemyGroup.visible = state.alive;
+    this.skullMaterial.emissive.setHex(
+      state.hurt ? 0x8c1515 : state.telegraphing ? 0x884800 : 0x000000,
+    );
+  }
+
+  update(dt: number, state: CombatPresentationState): void {
+    this.sync(state);
+    this.slashTime = Math.max(0, this.slashTime - dt);
+    if (this.slashTime === 0) this.swordSlash.visible = false;
+  }
+
+  dispose(): void {
+    this.enemyGroup.removeFromParent();
+    this.swordSlash.removeFromParent();
+    for (const geometry of this.geometries) geometry.dispose();
+    for (const material of this.materials) material.dispose();
+  }
+}
