@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "in_progress",
-  "phase": "P4",
-  "current_task": "P4-02",
+  "status": "done",
+  "phase": "P3",
+  "current_task": "P3-06",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "5282b32",
+  "last_commit": "62d86a8",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:52:59.373Z",
-  "next_action": "Integrar P3-03..P3-06 (t16) e iniciar P3-07 + P4-03",
+  "updated_at": "2026-11-29T21:53:37.993Z",
+  "next_action": "P3-07 (QA exploracao/combate 2 monstros) e P4-03 (integracao Quest+Save)",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -232,42 +232,42 @@
       "branch": null
     },
     "P3-03": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-29T21:46:35.667Z",
-      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: 2o arquetipo de monstro (silhueta, stats, ataque lunge e mesh procedural articulado distinto).",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:53:37.844Z",
+      "note": "P3-03 integrada de agent/p1-combat.",
+      "commit": "62d86a8",
+      "evidence": "Briar Stalker (2o arquetipo rapido, lunge, mesh procedural articulado distinto) + materiais clonados por instancia em CombatVisuals; screenshots t16-p3-stalker*.png",
       "tests": null,
       "branch": null
     },
     "P3-04": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-29T21:46:35.711Z",
-      "note": "Delegado para t16: spawner deterministico de 4 encontros nas clareiras de Whisperwood, aggro, leash e safe-zone da cidade.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:53:37.897Z",
+      "note": "P3-04 integrada.",
+      "commit": "62d86a8",
+      "evidence": "Spawner deterministico de 4 encontros em WHISPERWOOD_CLEARINGS com aggro, leash e safe-zone da cidade (x < 14)",
       "tests": null,
       "branch": null
     },
     "P3-05": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-29T21:46:35.761Z",
-      "note": "Delegado para t16: hit, morte, despawn e loot contextual (coletavel uma vez) ligado ao WorldEventBus.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:53:37.945Z",
+      "note": "P3-05 integrada.",
+      "commit": "62d86a8",
+      "evidence": "Loot contextual coletavel uma unica vez + eventos enemyKilled e lootCollected no WorldEventBus",
       "tests": null,
       "branch": null
     },
     "P3-06": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-29T21:46:35.814Z",
-      "note": "Delegado para t16: avoidance de obstaculos (arvores/ruinas/ponte) e quedas controladas para inimigos.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:53:37.993Z",
+      "note": "P3-06 integrada.",
+      "commit": "62d86a8",
+      "evidence": "Avoidance com CollisionSystem (arvores/ruinas/ponte/agua) + clamp de terreno",
       "tests": null,
       "branch": null
     },
@@ -302,5 +302,5 @@
       "branch": null
     }
   },
-  "note": "SaveSystem.ts (4ce04c1) integrado (45/45 testes). Delegado P4-02 para t19 em ../eldermere-p2-city: QuestSystem.ts + QuestSystem.test.ts conforme QUESTLINE_SPEC.md."
+  "note": "P3-06 integrada."
 }
