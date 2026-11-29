@@ -214,6 +214,37 @@ export class GameEngine {
       this.renderer.compile(this.scene, this.thirdPersonCamera.camera);
     }
 
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('qa')) {
+      (window as unknown as Record<string, unknown>).__ELDERMERE_QA__ = {
+        getStats: () => ({
+          render: { ...this.renderer.info.render },
+          memory: { ...this.renderer.info.memory },
+          quality: this.qualityId,
+          lighting: this.lightingId,
+          isSoftwareGl: this.isSoftwareGl,
+          playerPos: {
+            x: Number(this.player.position.x.toFixed(2)),
+            y: Number(this.player.position.y.toFixed(2)),
+            z: Number(this.player.position.z.toFixed(2)),
+          },
+          region: this.interactions.currentRegion?.id ?? null,
+        }),
+        setPose: (x: number, z: number, yaw?: number) => {
+          const ground = this.collisions.getGroundInfo(x, z, this.player.position.y + 5);
+          this.player.position.set(x, ground.height, z);
+          this.rangerModel.group.position.copy(this.player.position);
+          this.physics.syncPlayerPosition(x, ground.height, z);
+          if (typeof yaw === 'number') {
+            this.thirdPersonCamera.yaw = yaw;
+            this.player.facingYaw = yaw;
+            this.rangerModel.group.rotation.y = yaw;
+          }
+          this.thirdPersonCamera.camera.position.set(0, 0, 0);
+        },
+        interact: () => this.handleInteractPress(),
+      };
+    }
+
     // Bind WebGL context loss & responsive resizing
     this.renderer.domElement.addEventListener('webglcontextlost', this.onContextLost, false);
     this.renderer.domElement.addEventListener('webglcontextrestored', this.onContextRestored, false);
