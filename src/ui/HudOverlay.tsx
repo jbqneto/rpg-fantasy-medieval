@@ -92,6 +92,11 @@ export function HudOverlay({
         </div>
         <div className="text-[10px] text-white/70">LMB / F Attack · RMB / R Block · Q Dodge</div>
       </div>
+      {hud.combat.respawnNotice && (
+        <div className="pointer-events-none fixed left-1/2 top-40 -translate-x-1/2 rounded-md bg-black/75 border border-amber-600/40 px-5 py-3 text-sm text-amber-100 text-center">
+          You were defeated. Returned to Oakhaven.
+        </div>
+      )}
       {hud.combat.enemyAlive && hud.combat.enemyEngaged && (
         <div className="pointer-events-none fixed left-1/2 top-28 -translate-x-1/2 w-52 text-center">
           <div className="text-xs font-semibold text-amber-100 drop-shadow-md">Hollowdeep Restless Guard</div>
