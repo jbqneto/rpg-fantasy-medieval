@@ -273,7 +273,8 @@ export class GameEngine {
       const clips = [...externalHero.animations, ...extraClips];
       // Avoid replacing the procedural animated ranger with an inert T-pose.
       if (clips.some((clip) => /idle/i.test(clip.name)) &&
-          clips.some((clip) => /walk|run/i.test(clip.name))) && fitModelToBounds(externalHero.root, { targetHeight: 1.8 })) {
+          clips.some((clip) => /walk|run/i.test(clip.name)) &&
+          fitModelToBounds(externalHero.root, { targetHeight: 1.8 })) {
         this.rangerModel.attachExternalModel(externalHero.root, clips);
       } else {
         console.warn('[Assets] Hero GLB has no idle/locomotion clips; retaining playable ranger.');
