@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
-  "phase": "P2",
-  "current_task": "P2-05",
+  "status": "in_progress",
+  "phase": "P3",
+  "current_task": "P3-02",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "02ecce3",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:37:52.511Z",
-  "next_action": "P2-06 (dialogo com escolhas) e P3-01/P3-02",
+  "updated_at": "2026-11-29T21:38:14.580Z",
+  "next_action": "P3-03/P3-04",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -200,7 +200,37 @@
       "evidence": "P2_08_CITY_BENCHMARK.md + 8 screenshots ANGLE AMD Radeon (60.0 FPS low/medium/high na Praca, 0 bloqueios de rota, 2 ciclos Taverna e Posto da Guarda)",
       "tests": null,
       "branch": null
+    },
+    "P2-06": {
+      "status": "in_progress",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:38:14.471Z",
+      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: dialogo curto com escolhas (aceitar missao/perguntar/rejeitar), textos externalizados, teclado/mouse.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P3-01": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:38:14.526Z",
+      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: trilha de Whisperwood + 2-3 clareiras + linha de visao ate Mossgate preservando ROAD_SPLINES.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P3-02": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:38:14.580Z",
+      "note": "Delegado junto com P3-01 para t19: conectar pine_tree_alt/oak_tree_alt, cogumelos, troncos caidos e instancing/LOD.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "P2-05 integrada de agent/p1-combat."
+  "note": "Delegado junto com P3-01 para t19: conectar pine_tree_alt/oak_tree_alt, cogumelos, troncos caidos e instancing/LOD."
 }
