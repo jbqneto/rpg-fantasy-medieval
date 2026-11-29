@@ -262,6 +262,7 @@ export class GameEngine {
     // Upgrade village cottage visuals when a licensed GLB house pack is installed.
     this.world.installExternalBuildingAssets(this.assets);
     this.world.props.installExternalTrees(this.assets);
+    this.world.installExternalDressing(this.assets);
     this.world.decorations.install(this.assets);
     this.world.applyQuality(QUALITY_PRESETS[this.qualityId]);
     this.combatVisuals.installEnemyModel(this.assets);
