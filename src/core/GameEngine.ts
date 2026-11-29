@@ -527,6 +527,14 @@ export class GameEngine {
             this.events,
             this.audio,
           );
+          // Single authoritative Rapier step per 60 Hz simulation tick.
+          // Movement is first resolved by the controller and analytical decks.
+          this.physics.syncPlayerPosition(
+            this.player.position.x,
+            this.player.position.y,
+            this.player.position.z,
+          );
+          this.physics.step();
         },
         onRenderUpdate: (dt) => {
           if (!isPaused) {
