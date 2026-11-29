@@ -22,6 +22,18 @@ Vale of Eldermere is structured as a modular, framework-agnostic 3D action RPG e
    - `CameraControllerContract` (`src/camera/ThirdPersonCamera.ts`) enables swapping in an optional first-person camera later without touching `GameEngine` or `PlayerController`.
    - `CombatContracts` (`src/combat/CombatContracts.ts`) defines pure, framework-agnostic attributes, derived stats, weapons, damage/armor/blocking rules, and enemy archetype contracts tested in Vitest.
 
+## Milestone 2 Combat Extension
+
+`src/combat/CombatSystem.ts` adds a contained first action-combat encounter. Its rules reuse `CombatContracts.ts`, while the 3D enemy, chase logic, sword arc visual, blocking and dodge responses remain within the game's existing scene. Player attacks are initiated by `InputManager`, enemy simulation runs at the existing 60 Hz fixed step, and combat state is exposed to the React HUD as a typed snapshot.
+
+This is a deliberately small combat slice. For a larger RPG, separate enemy AI, hitbox timing, combat animation, equipment and locomotion further rather than expanding the combat class indefinitely.
+
+### Physics ownership
+
+`GameEngine` now steps Rapier exactly once per fixed simulation tick after player movement and combat logic. `PhysicsWorld.computeCharacterMove` performs queries only; `PhysicsWorld.syncPlayerPosition` submits the final movement and height result for the Rapier step. The existing `CollisionSystem` remains authoritative for heightfields, bridges, cavern decks and world-edge constraints.
+
+This hybrid system is transitional: before adding dynamic combat bodies or knockback, revisit the split of vertical physics between Rapier and the analytical terrain, then perform browser integration tests.
+
 ## Module Layout
 
 ```text
