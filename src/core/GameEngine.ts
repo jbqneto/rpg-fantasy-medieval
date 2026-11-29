@@ -260,16 +260,22 @@ export class GameEngine {
     // Upgrade village cottage visuals when a licensed GLB house pack is installed.
     this.world.installExternalBuildingAssets(this.assets);
     this.world.props.installExternalTrees(this.assets);
+    this.world.decorations.install(this.assets);
+    this.world.applyQuality(QUALITY_PRESETS[this.qualityId]);
     this.combatVisuals.installEnemyModel(this.assets);
 
     // Upgrade hero character automatically if user installed a KayKit/glTF hero pack
     const externalHero = this.assets.instantiateModel('adventurer_hero');
     if (externalHero) {
       const extraClips = this.assets.instantiateModel('adventurer_animations')?.animations ?? [];
-      this.rangerModel.attachExternalModel(externalHero.root, [
-        ...externalHero.animations,
-        ...extraClips,
-      ]);
+      const clips = [...externalHero.animations, ...extraClips];
+      // Avoid replacing the procedural animated ranger with an inert T-pose.
+      if (clips.some((clip) => /idle/i.test(clip.name)) &&
+          clips.some((clip) => /walk|run/i.test(clip.name))) {
+        this.rangerModel.attachExternalModel(externalHero.root, clips);
+      } else {
+        console.warn('[Assets] Hero GLB has no idle/locomotion clips; retaining playable ranger.');
+      }
     }
 
     this.loadingProgress = 1;
