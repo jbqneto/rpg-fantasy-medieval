@@ -64,7 +64,6 @@ Esses arquivos já existem em `public/assets/aistudio/` e podem ser usados como 
 | R2 | ![Referência anterior R2](../../public/assets/aistudio/8cab6d21e4ca798d6b07e96ae40b09a26c4fde3a96ae04cd3da4c042506b2229_eb5070d5.jpg) |
 | R3 | ![Referência anterior R3](../../public/assets/aistudio/8f1f501f39400839cd9de67703c9d67b6f8a0c410dcf0cfed0b1a90ce478ed34_1f918507.jpg) |
 | R4 | ![Referência anterior R4](../../public/assets/aistudio/e7bca5b2dd8fbb76465766175dda15fea127c520138989c1cf39d0e4125645d9_7d5c5970.jpg) |
-| R5 | ![Referência anterior R5](../../public/assets/aistudio/8cab6d21e4ca798d6b07e96ae40b09a26c4fde3a96ae04cd3da4c042506b2229_eb5070d5.jpg) |
 
 **Checklist por captura:** `Oakhaven Gate` (estabelecimento), `City Square` (vida), `Tavern Interior` (funcional), `Bridge Transition` (conectividade), `Forest Entry` (mistério), `Mossgate Combat` (leitura), `Enemy Telegraph` (ação). Guardar novas capturas em `docs/visual-references/screenshots/` com nomes e data após validar direitos; não modificar assets de terceiros para fabricar um screenshot do jogo.
 
