@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "in_progress",
+  "status": "done",
   "phase": "P2",
   "current_task": "P2-08",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "9b44afb",
+  "last_commit": "6e76a98",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:32:42.073Z",
-  "next_action": "Fechar P2 e iniciar P3",
+  "updated_at": "2026-11-29T21:37:25.272Z",
+  "next_action": "Integrar P2-05 (t16) e iniciar P2-06 + P3-01/P3-02",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -192,15 +192,15 @@
       "branch": null
     },
     "P2-08": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "argon",
-      "last_event": "2026-11-29T21:32:42.073Z",
-      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city (eabaa22): walkthrough completo da cidade + benchmark low/medium/high vs baseline.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:37:25.272Z",
+      "note": "P2-08 integrada de agent/p2-city.",
+      "commit": "6e76a98",
+      "evidence": "P2_08_CITY_BENCHMARK.md + 8 screenshots ANGLE AMD Radeon (60.0 FPS low/medium/high na Praca, 0 bloqueios de rota, 2 ciclos Taverna e Posto da Guarda)",
       "tests": null,
       "branch": null
     }
   },
-  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city (eabaa22): walkthrough completo da cidade + benchmark low/medium/high vs baseline."
+  "note": "P2-08 integrada de agent/p2-city."
 }
