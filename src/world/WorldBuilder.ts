@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AssetManager } from '../assets/AssetManager';
 import { QualityPreset } from '../config/constants';
 import { VILLAGE_BUILDINGS } from '../config/worldData';
 import { CollisionSystem } from '../core/CollisionSystem';
@@ -24,6 +25,8 @@ export class WorldBuilder {
   readonly props: EnvironmentProps;
 
   private terrainMesh: THREE.Mesh;
+  private villageBuildingModels = new Map<string, THREE.Group>();
+  private importedBuildingModels: THREE.Group[] = [];
   private collisions: CollisionSystem;
   private archGeometries: THREE.BufferGeometry[] = [];
   private tavernDoor: InteractiveDoorHandle | null = null;
@@ -56,11 +59,11 @@ export class WorldBuilder {
     const villageGroup = new THREE.Group();
     villageGroup.name = 'OakhavenVillage';
     for (const def of VILLAGE_BUILDINGS) {
-      villageGroup.add(
-        buildVillageBuilding(def, materials, collisions, this.archGeometries, (door) => {
-          this.tavernDoor = door;
-        }),
-      );
+      const building = buildVillageBuilding(def, materials, collisions, this.archGeometries, (door) => {
+        this.tavernDoor = door;
+      });
+      this.villageBuildingModels.set(def.id, building);
+      villageGroup.add(building);
     }
     villageGroup.add(buildVillageFarm(materials, collisions, this.archGeometries));
     this.root.add(villageGroup);
@@ -70,6 +73,55 @@ export class WorldBuilder {
     this.root.add(this.props.group);
 
     scene.add(this.root);
+  }
+
+  /**
+   * Replace only closed, non-interactive cottages with licensed GLB prefabs.
+   * Preserve the original registered footprint collider, and retain the
+   * procedural building as a zero-download fallback.
+   * The explorable tavern and its working door remain procedural for now.
+   */
+  installExternalBuildingAssets(assets: AssetManager): number {
+    if (!assets.isInstalled('medieval_house_a')) return 0;
+
+    let replaced = 0;
+    for (const def of VILLAGE_BUILDINGS) {
+      if (def.kind !== 'cottage_slate' && def.kind !== 'cottage_thatch') continue;
+
+      const original = this.villageBuildingModels.get(def.id);
+      const asset = assets.instantiateModel('medieval_house_a');
+      if (!original || !asset) continue;
+
+      const model = asset.root;
+      model.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(model);
+      const dimensions = bounds.getSize(new THREE.Vector3());
+      if (
+        !Number.isFinite(dimensions.x) || !Number.isFinite(dimensions.y) ||
+        !Number.isFinite(dimensions.z) ||
+        dimensions.x <= 0.001 || dimensions.y <= 0.001 || dimensions.z <= 0.001
+      ) continue;
+
+      const width = def.kind === 'cottage_slate' ? 7.4 : 6.6;
+      const depth = def.kind === 'cottage_slate' ? 5.8 : 5.4;
+      // Fit the imported house INSIDE the existing gameplay collider footprint.
+      const factor = Math.min(width / dimensions.x, depth / dimensions.z, 6.2 / dimensions.y);
+      model.scale.multiplyScalar(factor);
+      model.updateMatrixWorld(true);
+      const fitted = new THREE.Box3().setFromObject(model);
+      model.position.y -= fitted.min.y;
+
+      const replacement = new THREE.Group();
+      replacement.name = `GLB_${def.id}`;
+      replacement.position.copy(original.position);
+      replacement.rotation.copy(original.rotation);
+      replacement.add(model);
+      original.parent?.add(replacement);
+      original.visible = false;
+      this.importedBuildingModels.push(replacement);
+      replaced++;
+    }
+    return replaced;
   }
 
   toggleTavernDoor(): boolean {
@@ -104,6 +156,10 @@ export class WorldBuilder {
   }
 
   dispose(): void {
+    for (const original of this.villageBuildingModels.values()) original.visible = true;
+    for (const imported of this.importedBuildingModels) imported.removeFromParent();
+    this.importedBuildingModels.length = 0;
+    this.villageBuildingModels.clear();
     this.terrainMesh.geometry.dispose();
     for (const g of this.archGeometries) {
       g.dispose();
