@@ -9,9 +9,9 @@ import {
   LightingPresetId,
   QUALITY_PRESETS,
   QualityPresetId,
-  STORAGE_KEYS,
 } from '../config/constants';
 import { InteractableDefinition, REGIONS, RegionDefinition } from '../config/worldData';
+import { clampSensitivity, loadGamePreferences, saveGamePreference } from '../config/gamePreferences';
 import type { CompassLandmarkMarker, HudSnapshot } from '../ui/HudTypes';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { PlayerController } from '../player/PlayerController';
@@ -45,41 +45,6 @@ function detectSoftwareWebGL(): boolean {
   } catch {
     return true;
   }
-}
-
-function readStoredQuality(): QualityPresetId {
-  try {
-    const v = localStorage.getItem(STORAGE_KEYS.QUALITY);
-    if (v === 'low' || v === 'medium' || v === 'high') return v;
-  } catch {
-    // ignore storage errors
-  }
-  return 'medium';
-}
-
-function readStoredLighting(): LightingPresetId {
-  try {
-    const v = localStorage.getItem(STORAGE_KEYS.LIGHTING);
-    if (v === 'golden' || v === 'mist' || v === 'dusk') return v;
-  } catch {
-    // ignore
-  }
-  return 'golden';
-}
-
-function readStoredSensitivity(): number {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.SENSITIVITY);
-    if (raw) {
-      const n = Number(raw);
-      if (!Number.isNaN(n)) {
-        return THREE.MathUtils.clamp(n, CAMERA_CONFIG.MIN_SENSITIVITY, CAMERA_CONFIG.MAX_SENSITIVITY);
-      }
-    }
-  } catch {
-    // ignore
-  }
-  return CAMERA_CONFIG.DEFAULT_SENSITIVITY;
 }
 
 export class GameEngine {
@@ -130,9 +95,10 @@ export class GameEngine {
     this.callbacks = callbacks;
     this.isSoftwareGl = detectSoftwareWebGL();
 
-    this.qualityId = readStoredQuality();
-    this.lightingId = readStoredLighting();
-    const initialSensitivity = readStoredSensitivity();
+    const preferences = loadGamePreferences();
+    this.qualityId = preferences.quality;
+    this.lightingId = preferences.lighting;
+    const initialSensitivity = preferences.sensitivity;
 
     // 1. Renderer setup with modern color pipeline & software WebGL guard
     this.renderer = new THREE.WebGLRenderer({
@@ -316,11 +282,7 @@ export class GameEngine {
 
   setQuality(presetId: QualityPresetId): void {
     this.qualityId = presetId;
-    try {
-      localStorage.setItem(STORAGE_KEYS.QUALITY, presetId);
-    } catch {
-      // ignore
-    }
+    saveGamePreference('quality', presetId);
     this.applyQualityPreset(presetId);
     this.pushHudSnapshot();
   }
@@ -337,22 +299,15 @@ export class GameEngine {
 
   setLighting(presetId: LightingPresetId): void {
     this.lightingId = presetId;
-    try {
-      localStorage.setItem(STORAGE_KEYS.LIGHTING, presetId);
-    } catch {
-      // ignore
-    }
+    saveGamePreference('lighting', presetId);
     this.lighting.setPreset(presetId);
     this.pushHudSnapshot();
   }
 
   setSensitivity(value: number): void {
-    this.input.setSensitivity(value);
-    try {
-      localStorage.setItem(STORAGE_KEYS.SENSITIVITY, String(value));
-    } catch {
-      // ignore
-    }
+    const safeValue = clampSensitivity(value);
+    this.input.setSensitivity(safeValue);
+    saveGamePreference('sensitivity', safeValue);
     this.pushHudSnapshot();
   }
 
