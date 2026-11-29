@@ -1,5 +1,5 @@
 import { Castle, Flame, Home, Landmark, Mountain, Trees, Waves } from 'lucide-react';
-import { CompassLandmarkMarker } from '../core/GameEngine';
+import type { CompassLandmarkMarker } from './HudTypes';
 import { RegionIconType } from '../config/worldData';
 
 interface CompassBarProps {
