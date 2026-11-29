@@ -2,14 +2,14 @@
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "in_progress",
-  "phase": "P1",
-  "current_task": "P1-02",
+  "phase": "P2",
+  "current_task": "P2-02",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "e85c2a6",
+  "last_commit": "ef82e33",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:13:14.184Z",
-  "next_action": "Validar P1-06 no Chrome WebGL2",
+  "updated_at": "2026-11-29T21:15:14.655Z",
+  "next_action": "P2-03",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -92,12 +92,12 @@
       "branch": null
     },
     "P2-01": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "argon",
-      "last_event": "2026-11-29T21:09:23.981Z",
-      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city (agent/p2-city): diagrama e coordenadas de Oakhaven-Cidade em docs/production/OAKHAVEN_LAYOUT.md.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:15:14.605Z",
+      "note": "P2-01 integrada de agent/p2-city.",
+      "commit": "ef82e33",
+      "evidence": "docs/production/OAKHAVEN_LAYOUT.md (18 estruturas validadas contra Terrain.ts, 3 vias, 3 NPCs, 2o interior e diagnostico de telhados abertos)",
       "tests": null,
       "branch": null
     },
@@ -120,7 +120,17 @@
       "evidence": null,
       "tests": null,
       "branch": null
+    },
+    "P2-02": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:15:14.655Z",
+      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: corrigir telhados abertos/frestas em CottagePrefab.ts e criar 3 tipologias preservando colliders.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "Delegado junto com P1-01 para t1b: conectar quaternius_sword ao bone Palm.R / MiddleHand.R e telegraph visivel no GLB do esqueleto."
+  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: corrigir telhados abertos/frestas em CottagePrefab.ts e criar 3 tipologias preservando colliders."
 }
