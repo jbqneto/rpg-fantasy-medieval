@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
-  "phase": "P0",
-  "current_task": "P0-06",
+  "status": "in_progress",
+  "phase": "P2",
+  "current_task": "P2-01",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "f4017ca",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:09:01.572Z",
-  "next_action": "P1-03 (t1b em agent/p1-combat) e P2-01 (t19 layout)",
+  "updated_at": "2026-11-29T21:09:23.981Z",
+  "next_action": "Revisar layout e desbloquear P2-02/P2-03",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -70,7 +70,37 @@
       "evidence": "ADR-007 registrada; P0-01..P0-05 concluidas; P1 e P2-01 desbloqueadas",
       "tests": null,
       "branch": null
+    },
+    "P1-03": {
+      "status": "in_progress",
+      "agent": "codex",
+      "last_event": "2026-11-29T21:09:23.879Z",
+      "note": "Delegado para t1b (gpt-6.2-astra) em ../eldermere-p1-combat (agent/p1-combat): fila de ataque windup/active/recovery, block direcional + guard-break, dodge unificado e alcance vertical.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P1-04": {
+      "status": "in_progress",
+      "agent": "codex",
+      "last_event": "2026-11-29T21:09:23.930Z",
+      "note": "Delegado junto com P1-03 para t1b em agent/p1-combat: FSM explicita do esqueleto (idle/chase/windup/strike/recovery/stagger/dead) + avoidance no pilar de Mossgate.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P2-01": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:09:23.981Z",
+      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city (agent/p2-city): diagrama e coordenadas de Oakhaven-Cidade em docs/production/OAKHAVEN_LAYOUT.md.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "Gate P0 fechado."
+  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city (agent/p2-city): diagrama e coordenadas de Oakhaven-Cidade em docs/production/OAKHAVEN_LAYOUT.md."
 }
