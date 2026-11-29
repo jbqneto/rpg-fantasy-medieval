@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P4",
-  "current_task": "P4-02",
+  "current_task": "P4-03",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "cbf245b",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:55:38.466Z",
-  "next_action": "P4-03 (conectar QuestSystem + SaveSystem ao GameEngine e HUD)",
+  "updated_at": "2026-11-29T21:55:56.503Z",
+  "next_action": "P4-05 (QA ciclo completo + morte + reload)",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -310,7 +310,17 @@
       "evidence": null,
       "tests": null,
       "branch": null
+    },
+    "P4-03": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:55:56.503Z",
+      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: conectar QuestSystem + SaveSystem ao GameEngine, HudOverlay (objetivo + Save/Load no menu Pause) e reliquia de Mossgate.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "P4-02 integrada de agent/p2-city."
+  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: conectar QuestSystem + SaveSystem ao GameEngine, HudOverlay (objetivo + Save/Load no menu Pause) e reliquia de Mossgate."
 }
