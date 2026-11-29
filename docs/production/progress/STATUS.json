@@ -3,13 +3,13 @@
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "in_progress",
   "phase": "P4",
-  "current_task": "P4-04",
+  "current_task": "P4-02",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "5282b32",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:50:19.592Z",
-  "next_action": "Integrar P3-03..P3-06 (t16) e iniciar P4-02/P4-03",
+  "updated_at": "2026-11-29T21:52:59.373Z",
+  "next_action": "Integrar P3-03..P3-06 (t16) e iniciar P3-07 + P4-03",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -290,7 +290,17 @@
       "evidence": null,
       "tests": null,
       "branch": null
+    },
+    "P4-02": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:52:59.373Z",
+      "note": "SaveSystem.ts (4ce04c1) integrado (45/45 testes). Delegado P4-02 para t19 em ../eldermere-p2-city: QuestSystem.ts + QuestSystem.test.ts conforme QUESTLINE_SPEC.md.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: modulo SaveSystem.ts (eldermere_save_v1, validacao/migracao/fallback seguro) + SaveSystem.test.ts."
+  "note": "SaveSystem.ts (4ce04c1) integrado (45/45 testes). Delegado P4-02 para t19 em ../eldermere-p2-city: QuestSystem.ts + QuestSystem.test.ts conforme QUESTLINE_SPEC.md."
 }
