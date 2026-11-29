@@ -75,6 +75,23 @@ export class PlayerController {
     this.model.group.rotation.y = this.facingYaw;
   }
 
+  respawn(collisions: CollisionSystem): void {
+    const spawn = WORLD_CONFIG.SPAWN_POSITION;
+    const ground = collisions.getGroundInfo(spawn.x, spawn.z);
+    this.position.set(spawn.x, ground.height, spawn.z);
+    this.velocity.set(0, 0, 0);
+    this.dodgeRemaining = 0;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.grounded = true;
+    this.facingYaw = WORLD_CONFIG.SPAWN_FACING_YAW;
+    this.lastGroundHeight = ground.height;
+    this.surfaceType = ground.surface;
+    this.animState = 'idle';
+    this.model.group.position.copy(this.position);
+    this.model.group.rotation.y = this.facingYaw;
+  }
+
   /** Trigger a short physical dodge in the current movement direction. */
   beginDodge(cameraYaw: number, input: InputManager): void {
     const axes = input.getMoveAxes();
