@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
-import { fitModelToBounds } from '../assets/ModelPlacement';
+import { fitModelToBounds, repairInvisibleMaskMaterials } from '../assets/ModelPlacement';
 import type { CombatPresentationState } from '../combat/CombatSystem';
 
 /**
@@ -15,6 +15,10 @@ export class CombatVisuals {
   private readonly materials: THREE.Material[] = [];
   private readonly skullMaterial: THREE.MeshStandardMaterial;
   private readonly swordSlash: THREE.Mesh;
+  /** Ground ring shown during windup; works for the GLB too (unlike skull emissive). */
+  private readonly telegraphRing: THREE.Mesh;
+  private readonly telegraphMaterial: THREE.MeshBasicMaterial;
+  private telegraphTime = 0;
   private slashTime = 0;
   private mixer: THREE.AnimationMixer | null = null;
   private readonly actions = new Map<string, THREE.AnimationAction>();
@@ -65,6 +69,24 @@ export class CombatVisuals {
     this.geometries.push(slashGeometry);
     this.swordSlash = new THREE.Mesh(slashGeometry, slashMaterial);
     this.swordSlash.visible = false;
+    this.telegraphMaterial = new THREE.MeshBasicMaterial({
+      color: 0xff7a1a,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    this.materials.push(this.telegraphMaterial);
+    const ringGeometry = new THREE.RingGeometry(0.7, 0.95, 40);
+    ringGeometry.rotateX(-Math.PI / 2);
+    this.geometries.push(ringGeometry);
+    this.telegraphRing = new THREE.Mesh(ringGeometry, this.telegraphMaterial);
+    this.telegraphRing.name = 'EnemyTelegraphRing';
+    this.telegraphRing.position.y = 0.05;
+    this.telegraphRing.renderOrder = 2;
+    this.telegraphRing.visible = false;
+    this.enemyGroup.add(this.telegraphRing);
+
     scene.add(this.swordSlash, this.enemyGroup);
     this.sync(initialState);
   }
@@ -72,7 +94,9 @@ export class CombatVisuals {
   installEnemyModel(assets: AssetManager): boolean {
     if (!assets.isInstalled('skeleton_warrior_future')) return false;
     const model = assets.instantiateModel('skeleton_warrior_future');
-    if (!model || !fitModelToBounds(model.root, { targetHeight: 1.8 })) return false;
+    if (!model) return false;
+    repairInvisibleMaskMaterials(model.root);
+    if (!fitModelToBounds(model.root, { targetHeight: 1.8 })) return false;
     this.enemyModel.add(model.root);
     this.proceduralModel.visible = false;
 
@@ -131,6 +155,13 @@ export class CombatVisuals {
     this.previousEnemyX = state.x;
     this.previousEnemyZ = state.z;
     this.sync(state);
+    this.telegraphTime = state.telegraphing ? this.telegraphTime + dt : 0;
+    this.telegraphRing.visible = state.telegraphing;
+    if (state.telegraphing) {
+      // Fast pulse that tightens toward the strike.
+      this.telegraphMaterial.opacity = 0.55 + 0.35 * Math.sin(this.telegraphTime * 22);
+      this.telegraphRing.scale.setScalar(Math.max(0.75, 1.25 - this.telegraphTime * 0.9));
+    }
     this.mixer?.update(dt);
     this.slashTime = Math.max(0, this.slashTime - dt);
     if (this.slashTime === 0) this.swordSlash.visible = false;

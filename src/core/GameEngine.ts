@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
+import { DODGE_DURATION_SEC, STARTER_WEAPONS } from '../combat/CombatContracts';
 import { CombatSystem } from '../combat/CombatSystem';
 import { fitModelToBounds } from '../assets/ModelPlacement';
 import { CombatVisuals } from '../rendering/CombatVisuals';
@@ -150,7 +151,6 @@ export class GameEngine {
       onAttack: () => {
         if (this.stateMachine.isPlaying() && this.combat.attack(this.player.position, this.player.facingYaw)) {
           this.combatVisuals.showSwordSlash(this.player.position, this.player.facingYaw);
-          this.rangerModel.triggerAttackAnimation();
           this.pushHudSnapshot();
         }
       },
@@ -308,6 +308,8 @@ export class GameEngine {
           clips.some((clip) => /walk|run/i.test(clip.name)) &&
           fitModelToBounds(externalHero.root, { targetHeight: 1.8 })) {
         this.rangerModel.attachExternalModel(externalHero.root, clips);
+        const sword = this.assets.instantiateModel('quaternius_sword');
+        if (sword) this.rangerModel.attachWeapon(sword.root);
       } else {
         console.warn('[Assets] Hero GLB has no idle/locomotion clips; retaining playable ranger.');
       }
@@ -541,6 +543,15 @@ export class GameEngine {
           if (!isPaused) {
             this.elapsed += dt;
             this.player.updateVisuals(dt);
+            // Drive one-shot hero clips from the authoritative combat state.
+            const combat = this.combat.getSnapshot();
+            this.rangerModel.setCombatAction(
+              combat.health <= 0 ? 'death'
+                : combat.playerAction === 'attacking' ? 'attack'
+                  : combat.playerAction === 'dodging' ? 'dodge' : null,
+              combat.playerAction === 'attacking' ? STARTER_WEAPONS.iron_arming_sword.swingDurationSec
+                : combat.playerAction === 'dodging' ? DODGE_DURATION_SEC : undefined,
+            );
             this.combatVisuals.update(dt, this.combat.getPresentationState());
             this.materials.update(this.elapsed, this.lighting.getLanternBoost());
             this.world.update(

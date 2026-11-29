@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { PlayerAnimState } from '../config/constants';
 import { MaterialLibrary } from '../rendering/MaterialLibrary';
-import { CharacterAnimator } from './CharacterAnimator';
+import { repairInvisibleMaskMaterials } from '../assets/ModelPlacement';
+import { CharacterAnimator, CharacterOverride } from './CharacterAnimator';
 
 interface DustPuff {
   mesh: THREE.Mesh;
@@ -16,6 +17,8 @@ export class RangerModel {
   readonly shadowPlane: THREE.Mesh;
 
   private externalMount = new THREE.Group();
+  /** Hand socket for the GLB hero; blade along socket +Y, rotated into a fist grip. */
+  readonly weaponSocket = new THREE.Object3D();
   private usingExternalModel = false;
   private animator: CharacterAnimator;
 
@@ -48,6 +51,11 @@ export class RangerModel {
     this.leftArmPivot.name = 'LeftArmPivot';
     this.rightArmPivot.name = 'RightArmPivot';
     this.externalMount.name = 'ExternalHeroMount';
+    this.weaponSocket.name = 'WeaponSocket';
+    // Mid-palm (MiddleHand.R sits at bone-local y≈0.26); +90° Z turns the blade from
+    // "along the fingers" to "out of the fist": forward at rest, upright in sword idles.
+    this.weaponSocket.position.set(0, 0.13, 0);
+    this.weaponSocket.rotation.set(0, 0, Math.PI / 2);
 
     this.group.add(this.bodyRig);
     this.group.add(this.externalMount);
@@ -278,11 +286,14 @@ export class RangerModel {
    * Seamlessly upgrades the visual rig to an external GLB character (e.g. KayKit Adventurers)
    * while preserving the exact same AnimationMixer state machine contract.
    */
-  triggerAttackAnimation(): boolean {
-    return this.animator.triggerAttack();
+  /** Mirror CombatSystem's player action with a one-shot clip (null = locomotion). */
+  setCombatAction(kind: CharacterOverride | null, durationSec?: number): void {
+    this.animator.setOverride(kind, durationSec);
   }
 
   attachExternalModel(root: THREE.Object3D, externalClips: THREE.AnimationClip[]): void {
+    repairInvisibleMaskMaterials(root);
+    this.weaponSocket.removeFromParent();
     this.externalMount.clear();
     this.externalMount.add(root);
     this.bodyRig.visible = false;
@@ -290,6 +301,29 @@ export class RangerModel {
 
     this.animator.dispose();
     this.animator = new CharacterAnimator(root, externalClips);
+  }
+
+  /**
+   * Parent a weapon GLB to the hero's right hand. three.js strips dots from node
+   * names, so Quaternius "Palm.R" is "PalmR". Returns false (no weapon shown) when
+   * no GLB hero is attached or the rig has no known hand bone.
+   */
+  attachWeapon(weapon: THREE.Object3D): boolean {
+    const hero = this.externalMount.children[0];
+    const hand = hero && ['PalmR', 'MiddleHandR', 'RightHand']
+      .map((name) => hero.getObjectByName(name))
+      .find((bone) => bone !== undefined);
+    if (!hand) {
+      console.warn('[Assets] Hero rig has no right-hand bone; weapon not attached.');
+      return false;
+    }
+    repairInvisibleMaskMaterials(weapon);
+    // AssetManager grounds templates by their AABB; the grip sits at the GLB origin.
+    weapon.position.set(0, 0, 0);
+    this.weaponSocket.clear();
+    this.weaponSocket.add(weapon);
+    hand.add(this.weaponSocket);
+    return true;
   }
 
   attachEffectsToScene(scene: THREE.Scene): void {
