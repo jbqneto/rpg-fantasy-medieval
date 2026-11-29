@@ -30,6 +30,29 @@ describe('Real-time melee target acquisition', () => {
     }
   });
 
+  it('applies blocking and invulnerability windows in the same encounter', () => {
+    const enemyTarget = new THREE.Vector3(86, 0, 13.8);
+    const normal = new CombatSystem(new CollisionSystem());
+    const blocked = new CombatSystem(new CollisionSystem());
+    const dodged = new CombatSystem(new CollisionSystem());
+
+    normal.fixedUpdate(0.02, enemyTarget, false);
+    blocked.fixedUpdate(0.02, enemyTarget, true);
+    dodged.fixedUpdate(0.02, enemyTarget, false);
+
+    // All guards wind up at the same distance; block is held through impact.
+    normal.fixedUpdate(0.5, enemyTarget, false);
+    blocked.fixedUpdate(0.5, enemyTarget, true);
+    dodged.fixedUpdate(0.45, enemyTarget, false);
+    expect(dodged.dodge()).toBe(true);
+    dodged.fixedUpdate(0.05, enemyTarget, false);
+
+    const startHealth = normal.getSnapshot().maxHealth;
+    expect(normal.getSnapshot().health).toBeLessThan(startHealth);
+    expect(blocked.getSnapshot().health).toBeGreaterThan(normal.getSnapshot().health);
+    expect(dodged.getSnapshot().health).toBe(startHealth);
+  });
+
   it('respects the attack direction when the character rotates', () => {
     expect(isMeleeTargetInArc(0, 0, Math.PI / 2, 1.5, 0, 2.2, Math.PI * 0.7)).toBe(true);
     expect(isMeleeTargetInArc(0, 0, Math.PI / 2, -1, 0, 2.2, Math.PI * 0.7)).toBe(false);
