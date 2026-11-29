@@ -6,6 +6,11 @@ import { useIsMobileDisplay } from './ui/useIsMobileDisplay';
 
 const INITIAL_HUD: HudSnapshot = {
   gameState: 'loading',
+  combat: {
+    health: 272, maxHealth: 272, stamina: 232, maxStamina: 232,
+    enemyHealth: 90, enemyMaxHealth: 90, enemyAlive: true,
+    enemyDistance: Infinity, enemyEngaged: false, blocking: false,
+  },
   loadingProgress: 0.15,
   loadingLabel: 'Initializing physics and valley terrain...',
   tavernDoorOpen: false,
