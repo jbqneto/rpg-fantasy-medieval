@@ -43,7 +43,7 @@ export interface InteractableDefinition {
   label: string;
   title: string;
   regionName: string;
-  category: 'Signpost' | 'Landmark' | 'Settlement' | 'Relic' | 'Inscription' | 'Interior';
+  category: 'Signpost' | 'Landmark' | 'Settlement' | 'Relic' | 'Inscription' | 'Interior' | 'NPC';
   description: string;
   x: number;
   z: number;
@@ -598,7 +598,8 @@ export const INTERACTABLES: InteractableDefinition[] = [
 
 // Reserved anchor points for NPCs, quest givers & mounts (3 Oakhaven city NPCs + 1 Mossgate Ruins anchor)
 export const FUTURE_NPC_ANCHORS: FutureNpcAnchor[] = [
-  { id: 'npc_innkeeper', role: 'innkeeper', x: -40.5, z: 22.8, facingY: 1.4, regionId: 'oakhaven' },
+  // Outside tavern_board (r 3.6) and tavern_door (r 3.1) focus radii so they never steal "Talk to".
+  { id: 'npc_innkeeper', role: 'innkeeper', x: -40.0, z: 28.8, facingY: 1.4, regionId: 'oakhaven' },
   { id: 'npc_smith', role: 'blacksmith', x: -19.2, z: 17.5, facingY: 3.0, regionId: 'oakhaven' },
   { id: 'npc_warden', role: 'warden', x: -28.2, z: 33.8, facingY: 0.85, regionId: 'oakhaven' },
   { id: 'npc_scholar', role: 'scholar', x: 67.5, z: 18.2, facingY: -1.1, regionId: 'mossgate_ruins' },

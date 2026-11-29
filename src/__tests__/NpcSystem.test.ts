@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
+import { NPC_DIALOGUES } from '../config/dialogues';
 import type { CollisionSystem } from '../core/CollisionSystem';
 import { computeNpcLookYaw, NpcSystem } from '../world/NpcSystem';
 
@@ -31,12 +32,26 @@ describe('NpcSystem', () => {
     const npcs = new NpcSystem(scene, collisions);
 
     expect(npcs.interactables.map((i) => i.id)).toEqual(['npc_innkeeper', 'npc_smith', 'npc_warden']);
-    expect(npcs.interactables.every((i) => i.action === 'lore' && i.description.length > 0)).toBe(true);
+    expect(npcs.interactables.every((i) => i.category === 'NPC' && i.description === NPC_DIALOGUES[i.id].greeting)).toBe(true);
     expect(cylinders).toHaveLength(3);
     expect(cylinders.every((c) => c.radius <= 0.4 && c.blocksCamera)).toBe(true);
     expect(scene.children.filter((c) => c.name.startsWith('Npc_'))).toHaveLength(3);
 
     npcs.dispose();
     expect(scene.children.filter((c) => c.name.startsWith('Npc_'))).toHaveLength(0);
+  });
+});
+
+describe('NPC_DIALOGUES', () => {
+  it('gives every Oakhaven NPC an accept (with quest), an ask (with reply) and a closing farewell', () => {
+    for (const id of ['npc_innkeeper', 'npc_smith', 'npc_warden']) {
+      const kinds = NPC_DIALOGUES[id].choices.map((c) => c.kind);
+      expect(kinds).toEqual(['accept', 'ask', 'farewell']);
+      const [accept, ask, farewell] = NPC_DIALOGUES[id].choices;
+      expect(accept.questId && accept.reply).toBeTruthy();
+      expect(ask.reply).toBeTruthy();
+      expect(farewell.reply).toBeUndefined();
+      expect(new Set(NPC_DIALOGUES[id].choices.map((c) => c.id)).size).toBe(3);
+    }
   });
 });

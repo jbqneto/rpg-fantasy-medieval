@@ -21,6 +21,7 @@ const INITIAL_HUD: HudSnapshot = {
   bannerRegion: null,
   focusedInteractable: null,
   activeLore: null,
+  dialogue: null,
   cameraYaw: 0,
   landmarks: [],
   pointerLocked: false,
@@ -79,6 +80,10 @@ export default function App() {
     engineRef.current?.closeLore();
   }, []);
 
+  const handleDialogueChoice = useCallback((index: number) => {
+    engineRef.current?.chooseDialogue(index);
+  }, []);
+
   const handlePause = useCallback(() => {
     engineRef.current?.pauseGame();
   }, []);
@@ -124,6 +129,7 @@ export default function App() {
         onToggleAudio={handleToggleAudio}
         onInspect={handleInspect}
         onCloseLore={handleCloseLore}
+        onDialogueChoice={handleDialogueChoice}
         onPause={handlePause}
         onResume={handleResume}
         onVirtualMove={handleVirtualMove}

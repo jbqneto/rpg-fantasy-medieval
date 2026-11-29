@@ -22,6 +22,7 @@ import { LightingSystem } from '../rendering/LightingSystem';
 import { MaterialLibrary } from '../rendering/MaterialLibrary';
 import { AudioSystem } from '../systems/AudioSystem';
 import { InteractionSystem } from '../systems/InteractionSystem';
+import { DialogueChoice, DialogueChoiceKind, NPC_DIALOGUES } from '../config/dialogues';
 import { NpcSystem } from '../world/NpcSystem';
 import { WorldBuilder } from '../world/WorldBuilder';
 import { CollisionSystem } from './CollisionSystem';
@@ -29,6 +30,14 @@ import { GameplayExtensionRegistry, WorldEventBus } from './EventBus';
 import { FixedStepAccumulator } from './GameLoop';
 import { GameStateMachine } from './GameStateMachine';
 import { InputManager } from './InputManager';
+
+/** Emitted for every dialogue choice; P4 quest state subscribes via onDialogueChoice(). */
+export interface DialogueChoiceEvent {
+  npcId: string;
+  choiceId: string;
+  kind: DialogueChoiceKind;
+  questId?: string;
+}
 
 export interface GameEngineCallbacks {
   onHudUpdate: (snapshot: HudSnapshot) => void;
@@ -81,6 +90,8 @@ export class GameEngine {
   private qualityId: QualityPresetId;
   private lightingId: LightingPresetId;
   private activeLore: InteractableDefinition | null = null;
+  private activeDialogue: { npc: InteractableDefinition; line: string; choices: DialogueChoice[] } | null = null;
+  private readonly dialogueListeners = new Set<(event: DialogueChoiceEvent) => void>();
   private bannerRegion: RegionDefinition | null = null;
   private bannerTimeoutId: number | null = null;
   private webglLost = false;
@@ -384,9 +395,34 @@ export class GameEngine {
     this.pushHudSnapshot();
   }
 
+  /** Subscribe to dialogue choices (e.g. quest acceptance). Returns an unsubscribe. */
+  onDialogueChoice(listener: (event: DialogueChoiceEvent) => void): () => void {
+    this.dialogueListeners.add(listener);
+    return () => this.dialogueListeners.delete(listener);
+  }
+
+  /** Pick a choice of the open dialogue by index (keyboard 1-3 / mouse). */
+  chooseDialogue(index: number): void {
+    const dialogue = this.activeDialogue;
+    const choice = dialogue?.choices[index];
+    if (!dialogue || !choice) return;
+    const event: DialogueChoiceEvent = {
+      npcId: dialogue.npc.id, choiceId: choice.id, kind: choice.kind, questId: choice.questId,
+    };
+    for (const listener of this.dialogueListeners) listener(event);
+    if (choice.kind === 'farewell' || !choice.reply) {
+      this.closeLore();
+      return;
+    }
+    dialogue.line = choice.reply;
+    dialogue.choices = dialogue.choices.filter((c) => c !== choice);
+    this.pushHudSnapshot();
+  }
+
   closeLore(): void {
-    if (!this.activeLore) return;
+    if (!this.activeLore && !this.activeDialogue) return;
     this.activeLore = null;
+    this.activeDialogue = null;
     if (this.stateMachine.isInspecting()) {
       this.stateMachine.transition('playing');
     }
@@ -411,7 +447,7 @@ export class GameEngine {
   }
 
   private handleEscapePress(): void {
-    if (this.stateMachine.isInspecting() || this.activeLore) {
+    if (this.stateMachine.isInspecting() || this.activeLore || this.activeDialogue) {
       this.closeLore();
       return;
     }
@@ -426,7 +462,7 @@ export class GameEngine {
     if (this.stateMachine.getState() === 'loading' || this.stateMachine.isPaused()) {
       return;
     }
-    if (this.activeLore) {
+    if (this.activeLore || this.activeDialogue) {
       this.closeLore();
       return;
     }
@@ -441,7 +477,12 @@ export class GameEngine {
       return;
     }
 
-    this.activeLore = focused;
+    const dialogue = focused.category === 'NPC' ? NPC_DIALOGUES[focused.id] : undefined;
+    if (dialogue) {
+      this.activeDialogue = { npc: focused, line: dialogue.greeting, choices: [...dialogue.choices] };
+    } else {
+      this.activeLore = focused;
+    }
     this.stateMachine.transition('inspecting');
     this.input.setMovementBlocked(true);
     this.input.exitPointerLock();
@@ -660,6 +701,12 @@ export class GameEngine {
       bannerRegion: this.bannerRegion,
       focusedInteractable: this.interactions.focused,
       activeLore: this.activeLore,
+      dialogue: this.activeDialogue && {
+        npcId: this.activeDialogue.npc.id,
+        speaker: this.activeDialogue.npc.title,
+        line: this.activeDialogue.line,
+        choices: this.activeDialogue.choices.map(({ label, kind }) => ({ label, kind })),
+      },
       cameraYaw: this.thirdPersonCamera.yaw,
       landmarks,
       pointerLocked: this.input.isPointerLocked(),

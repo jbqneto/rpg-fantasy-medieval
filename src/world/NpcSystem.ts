@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { fitModelToBounds, repairInvisibleMaskMaterials } from '../assets/ModelPlacement';
+import { NPC_DIALOGUES } from '../config/dialogues';
 import { FUTURE_NPC_ANCHORS, FutureNpcAnchor, InteractableDefinition } from '../config/worldData';
 import type { CollisionSystem } from '../core/CollisionSystem';
 
@@ -15,34 +16,27 @@ interface NpcProfile {
   title: string;
   armorTint: number;
   height: number;
-  description: string;
 }
 
-/** Oakhaven residents keyed by FUTURE_NPC_ANCHORS id. P2-06 adds quest choices. */
+/** Oakhaven residents keyed by FUTURE_NPC_ANCHORS id; their lines live in config/dialogues.ts. */
 const OAKHAVEN_PROFILES: Record<string, NpcProfile> = {
   npc_innkeeper: {
     name: 'Bryn Ashworth',
     title: 'Bryn Ashworth, Keeper of the Hearth & Stag',
     armorTint: 0x7a4a2a,
     height: 1.74,
-    description:
-      '"Mind the mud on your boots, traveler. Stew is hot and the ale is honest. If you hear rattling bones from the Mossgate road at night, it is not the wind — ask the warden."',
   },
   npc_smith: {
     name: 'Garrick Ironoak',
     title: 'Garrick Ironoak, Village Smith',
     armorTint: 0x3b3f45,
     height: 1.86,
-    description:
-      '"That blade of yours has seen use. Bring me iron from the ruins and I will put a proper edge on it. The skeleton guards out there wear old Eldermere steel — good metal, poor owners."',
   },
   npc_warden: {
     name: 'Warden Elise Marrow',
     title: 'Warden Elise Marrow, Oakhaven Watch',
     armorTint: 0x2f4a3a,
     height: 1.78,
-    description:
-      '"The Hollowdeep dead walk past the Mossgate stones again. Watch their shoulders: they always draw back before the strike. Block, or step aside — never trade blows with a corpse."',
   },
 };
 
@@ -85,7 +79,8 @@ export class NpcSystem {
   constructor(private readonly scene: THREE.Scene, collisions: CollisionSystem) {
     for (const anchor of FUTURE_NPC_ANCHORS) {
       const profile = OAKHAVEN_PROFILES[anchor.id];
-      if (!profile) continue; // e.g. npc_scholar belongs to a later milestone.
+      const dialogue = NPC_DIALOGUES[anchor.id];
+      if (!profile || !dialogue) continue; // e.g. npc_scholar belongs to a later milestone.
       const ground = collisions.getGroundInfo(anchor.x, anchor.z).height;
       const group = new THREE.Group();
       group.name = `Npc_${anchor.id}`;
@@ -102,8 +97,8 @@ export class NpcSystem {
         label: profile.name,
         title: profile.title,
         regionName: 'Oakhaven Village',
-        category: 'Settlement',
-        description: profile.description,
+        category: 'NPC',
+        description: dialogue.greeting,
         x: anchor.x,
         z: anchor.z,
         radius: TALK_RADIUS,

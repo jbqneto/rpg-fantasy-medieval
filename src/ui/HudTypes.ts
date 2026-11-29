@@ -1,4 +1,5 @@
 import type { CombatHudSnapshot } from '../combat/CombatSystem';
+import type { DialogueChoiceKind } from '../config/dialogues';
 import type { LightingPresetId, QualityPresetId } from '../config/constants';
 import type { InteractableDefinition, RegionDefinition } from '../config/worldData';
 import type { GameState } from '../core/GameStateMachine';
@@ -9,6 +10,14 @@ export interface CompassLandmarkMarker {
   icon: RegionDefinition['icon'];
   relativeAngle: number;
   distance: number;
+}
+
+/** Open NPC conversation: current line plus the choices still available. */
+export interface DialogueView {
+  npcId: string;
+  speaker: string;
+  line: string;
+  choices: { label: string; kind: DialogueChoiceKind }[];
 }
 
 /** Shared, read-only API boundary between game engine and React HUD. */
@@ -23,6 +32,7 @@ export interface HudSnapshot {
   bannerRegion: RegionDefinition | null;
   focusedInteractable: InteractableDefinition | null;
   activeLore: InteractableDefinition | null;
+  dialogue: DialogueView | null;
   cameraYaw: number;
   landmarks: CompassLandmarkMarker[];
   pointerLocked: boolean;

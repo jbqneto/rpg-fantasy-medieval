@@ -8,7 +8,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CAMERA_CONFIG,
   LIGHTING_PRESETS,
@@ -17,7 +17,7 @@ import {
   QualityPresetId,
   WORLD_CONFIG,
 } from '../config/constants';
-import type { HudSnapshot } from './HudTypes';
+import type { DialogueView, HudSnapshot } from './HudTypes';
 import { CombatHud } from './CombatHud';
 import { CompassBar } from './CompassBar';
 import { MobileControls } from './MobileControls';
@@ -33,6 +33,7 @@ interface HudOverlayProps {
   onToggleAudio: () => void;
   onInspect: () => void;
   onCloseLore: () => void;
+  onDialogueChoice: (index: number) => void;
   onPause: () => void;
   onResume: () => void;
   onVirtualMove: (x: number, z: number) => void;
@@ -54,6 +55,7 @@ export function HudOverlay({
   onToggleAudio,
   onInspect,
   onCloseLore,
+  onDialogueChoice,
   onPause,
   onResume,
   onVirtualMove,
@@ -67,7 +69,9 @@ export function HudOverlay({
       ? hud.tavernDoorOpen
         ? 'Close Tavern Door'
         : 'Open Tavern Door'
-      : `Inspect ${hud.focusedInteractable.label}`
+      : hud.focusedInteractable.category === 'NPC'
+        ? `Talk to ${hud.focusedInteractable.label}`
+        : `Inspect ${hud.focusedInteractable.label}`
     : '';
 
   return (
@@ -456,6 +460,10 @@ export function HudOverlay({
         </div>
       )}
 
+      {hud.dialogue && (
+        <DialoguePanel dialogue={hud.dialogue} onChoose={onDialogueChoice} onClose={onCloseLore} />
+      )}
+
       {/* WEBGL CONTEXT LOST RECOVERY FALLBACK */}
       {hud.webglLost && (
         <div className="pointer-events-auto fixed inset-0 z-30 flex items-center justify-center p-6 bg-[#0e1116]/95">
@@ -726,6 +734,100 @@ export function HudOverlay({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * NPC conversation card. Keys: 1-9 pick directly, Arrow Up/Down + Enter pick the
+ * highlighted choice; E / Esc close through the engine's existing input path.
+ */
+function DialoguePanel({
+  dialogue,
+  onChoose,
+  onClose,
+}: {
+  dialogue: DialogueView;
+  onChoose: (index: number) => void;
+  onClose: () => void;
+}) {
+  const [selected, setSelected] = useState(0);
+  const count = dialogue.choices.length;
+
+  useEffect(() => setSelected(0), [dialogue.line]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+      if (digit && Number(digit[1]) <= count) {
+        e.preventDefault();
+        onChoose(Number(digit[1]) - 1);
+      } else if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        setSelected((i) => (i + (e.code === 'ArrowDown' ? 1 : count - 1)) % count);
+      } else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        e.preventDefault();
+        onChoose(selected);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [count, selected, onChoose]);
+
+  return (
+    <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center p-4 bg-black/45">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialogue-speaker"
+        className="w-full max-w-lg rounded-lg border p-6 shadow-2xl"
+        style={{ backgroundColor: 'var(--hud-surface-strong)', borderColor: 'rgba(216, 163, 74, 0.42)' }}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <h2
+            id="dialogue-speaker"
+            className="font-display text-xl font-semibold leading-snug"
+            style={{ color: 'var(--hud-text)', textWrap: 'balance' }}
+          >
+            {dialogue.speaker}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-md border transition-colors hover:bg-white/10 cursor-pointer"
+            style={{ borderColor: 'var(--hud-border)', color: 'var(--hud-muted)' }}
+            aria-label="End conversation"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <p className="mt-4 text-sm leading-relaxed" style={{ color: '#e6dfd1' }} aria-live="polite">
+          {dialogue.line}
+        </p>
+        <ol className="mt-5 space-y-2">
+          {dialogue.choices.map((choice, i) => (
+            <li key={choice.label}>
+              <button
+                type="button"
+                onClick={() => onChoose(i)}
+                onMouseEnter={() => setSelected(i)}
+                className="w-full text-left px-3 py-2 rounded-md border text-sm transition-colors cursor-pointer"
+                style={{
+                  borderColor: i === selected ? 'var(--hud-accent)' : 'var(--hud-border)',
+                  backgroundColor: i === selected ? 'rgba(216, 163, 74, 0.14)' : 'transparent',
+                  color: 'var(--hud-text)',
+                }}
+              >
+                <span className="mr-2 font-semibold" style={{ color: 'var(--hud-accent)' }}>{i + 1}.</span>
+                {choice.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 text-xs" style={{ color: 'var(--hud-muted)' }}>
+          1-{count} or ↑↓ + Enter to choose · E or Esc to leave
+        </div>
+      </div>
     </div>
   );
 }
