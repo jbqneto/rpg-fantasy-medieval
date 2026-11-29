@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
-  "phase": "P2",
-  "current_task": "P2-06",
+  "status": "in_progress",
+  "phase": "P4",
+  "current_task": "P4-01",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "05d91df",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:46:06.854Z",
-  "next_action": "P3-03..P3-06 (2o monstro, spawner, loot e avoidance)",
+  "updated_at": "2026-11-29T21:46:35.865Z",
+  "next_action": "P4-02",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -230,7 +230,57 @@
       "evidence": "28 arvores GLB (pine/oak + alt), 132 cogumelos e 12 fragmentos em InstancedMesh; 60.0 FPS medio (755-945 DC) no Chrome ANGLE AMD Radeon; lint/test (38/38)/build ok",
       "tests": null,
       "branch": null
+    },
+    "P3-03": {
+      "status": "in_progress",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:46:35.667Z",
+      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: 2o arquetipo de monstro (silhueta, stats, ataque lunge e mesh procedural articulado distinto).",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P3-04": {
+      "status": "in_progress",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:46:35.711Z",
+      "note": "Delegado para t16: spawner deterministico de 4 encontros nas clareiras de Whisperwood, aggro, leash e safe-zone da cidade.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P3-05": {
+      "status": "in_progress",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:46:35.761Z",
+      "note": "Delegado para t16: hit, morte, despawn e loot contextual (coletavel uma vez) ligado ao WorldEventBus.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P3-06": {
+      "status": "in_progress",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:46:35.814Z",
+      "note": "Delegado para t16: avoidance de obstaculos (arvores/ruinas/ponte) e quedas controladas para inimigos.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P4-01": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:46:35.865Z",
+      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: especificacao da questline unica em docs/production/QUESTLINE_SPEC.md + ajuste dos parapeitos da ponte (P0-05 #5).",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "P2-06 integrada e Gate P2 fechado!"
+  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: especificacao da questline unica em docs/production/QUESTLINE_SPEC.md + ajuste dos parapeitos da ponte (P0-05 #5)."
 }
