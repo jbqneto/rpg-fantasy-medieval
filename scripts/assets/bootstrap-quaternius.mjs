@@ -9,7 +9,7 @@
  * Usage: bun run assets:bootstrap   (or node scripts/assets/bootstrap-quaternius.mjs)
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,6 +54,20 @@ function gitBlobSha(data) {
 }
 
 async function install([id, mirrorKey, source, destination, sha]) {
+  const existingFile = path.join(assetDir, destination);
+  try {
+    const existing = await readFile(existingFile);
+    const digest = gitBlobSha(existing);
+    if (digest === sha) {
+      console.log(`  cached ${id}`);
+      return id;
+    }
+    if (!process.argv.includes('--force')) {
+      throw new Error(`${id}: local file differs from the curated CC0 version. Use --force to replace it.`);
+    }
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
   const mirror = mirrors[mirrorKey];
   const url = `https://raw.githubusercontent.com/${mirror.repo}/${mirror.commit}/${source}`;
   const response = await fetch(url, { signal: AbortSignal.timeout(90_000) });
