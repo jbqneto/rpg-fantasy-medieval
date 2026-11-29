@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CAMERA_CONFIG, LightingPresetId, QualityPresetId } from './config/constants';
-import { GameEngine, HudSnapshot } from './core/GameEngine';
+import { GameEngine } from './core/GameEngine';
+import type { HudSnapshot } from './ui/HudTypes';
 import { HudOverlay } from './ui/HudOverlay';
 import { useIsMobileDisplay } from './ui/useIsMobileDisplay';
 
