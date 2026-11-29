@@ -80,6 +80,27 @@ export function HudOverlay({
         }}
       />
 
+      {/* Milestone 2: unobtrusive real-time action combat feedback. */}
+      <div className="pointer-events-none fixed bottom-5 left-5 hidden w-48 space-y-2 md:block">
+        <div className="text-xs font-semibold text-white/90">Health {hud.combat.health}/{hud.combat.maxHealth}</div>
+        <div className="h-2 rounded-full bg-black/70 border border-white/20 overflow-hidden">
+          <div className="h-full bg-red-700 transition-all duration-150" style={{ width: `${hud.combat.health / hud.combat.maxHealth * 100}%` }} />
+        </div>
+        <div className="text-xs font-semibold text-white/90">Stamina {hud.combat.stamina}/{hud.combat.maxStamina}</div>
+        <div className="h-2 rounded-full bg-black/70 border border-white/20 overflow-hidden">
+          <div className="h-full bg-amber-600 transition-all duration-150" style={{ width: `${hud.combat.stamina / hud.combat.maxStamina * 100}%` }} />
+        </div>
+        <div className="text-[10px] text-white/70">LMB / F Attack · RMB / R Block · Q Dodge</div>
+      </div>
+      {hud.combat.enemyAlive && hud.combat.enemyEngaged && (
+        <div className="pointer-events-none fixed left-1/2 top-28 -translate-x-1/2 w-52 text-center">
+          <div className="text-xs font-semibold text-amber-100 drop-shadow-md">Hollowdeep Restless Guard</div>
+          <div className="mt-1 h-2 rounded-full border border-white/30 bg-black/70 overflow-hidden">
+            <div className="h-full bg-red-700" style={{ width: `${hud.combat.enemyHealth / hud.combat.enemyMaxHealth * 100}%` }} />
+          </div>
+        </div>
+      )}
+
       {/* TOP BAR ZONE: Quiet Realm Mark (Left) + Compass (Center) + Mobile Menu (Right) */}
       <div
         className="flex items-start justify-between px-4 sm:px-5 pt-3.5 sm:pt-4 gap-3"
