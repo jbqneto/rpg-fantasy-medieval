@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "in_progress",
-  "phase": "P1",
-  "current_task": "P1-05",
+  "status": "done",
+  "phase": "P2",
+  "current_task": "P2-07",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "14bf3cb",
+  "last_commit": "abdfb26",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:26:39.294Z",
-  "next_action": "P1-06 (duelo 3 vitorias + 3 derrotas no Chrome WebGL)",
+  "updated_at": "2026-11-29T21:31:34.978Z",
+  "next_action": "P2-05/P2-06 e P2-08",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -142,22 +142,22 @@
       "branch": null
     },
     "P2-04": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "argon",
-      "last_event": "2026-11-29T21:25:51.996Z",
-      "note": "Delegado para t19 em ../eldermere-p2-city: pass de props e micro-historias (lanternas, barris, carrinhos, canteiros, cerca) sem obstruir rotas/NPCs.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:31:34.925Z",
+      "note": "P2-04 integrada de agent/p2-city.",
+      "commit": "abdfb26",
+      "evidence": "19 props GLB em WorldDecorations.ts + lanternas/barris/ferraria/mercado em VillageBuilder.ts; lint/test (34/34)/build ok; ANGLE AMD Radeon draw calls 1080 (GLB) / 695 (fallback)",
       "tests": null,
       "branch": null
     },
     "P2-07": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "argon",
-      "last_event": "2026-11-29T21:25:52.046Z",
-      "note": "Delegado junto com P2-04 para t19: 2o interior acessivel em warden_barracks_interior (-33.5, 36.0) preservando taverna funcional.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:31:34.978Z",
+      "note": "P2-07 integrada.",
+      "commit": "abdfb26",
+      "evidence": "2o interior warden_barracks_interior (-33.5, 36.0) + multiplas portas em InteractionSystem/WorldBuilder; 2 ciclos completos abrir/entrar/sair/fechar validados no Chrome ANGLE",
       "tests": null,
       "branch": null
     },
@@ -172,5 +172,5 @@
       "branch": null
     }
   },
-  "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: hit-flash no GLB do esqueleto, particulas/audio de contato, transicoes de ataque/morte e ajuste de CombatHud.tsx (bottom-20)."
+  "note": "P2-07 integrada."
 }
