@@ -23,6 +23,7 @@ export interface CombatHudSnapshot {
   enemyDistance: number;
   enemyEngaged: boolean;
   blocking: boolean;
+  respawnNotice: boolean;
 }
 
 /** Pure target acquisition function; distance and facing are measured in XZ. */
@@ -70,6 +71,8 @@ export class CombatSystem {
   private engaged = false;
   private blocking = false;
   private distance = Infinity;
+  private defeatCountdown = 0;
+  private respawnNoticeRemaining = 0;
   private readonly skullMaterial: THREE.MeshStandardMaterial;
   private readonly swordSlash: THREE.Mesh;
   private slashTime = 0;
@@ -171,8 +174,13 @@ export class CombatSystem {
     this.hurtFlash = Math.max(0, this.hurtFlash - dt);
     this.stamina = Math.min(PLAYER_STATS.maxStamina, this.stamina + (blocking ? 4 : 18) * dt);
     this.blocking = blocking && this.stamina > 1;
+    this.respawnNoticeRemaining = Math.max(0, this.respawnNoticeRemaining - dt);
 
-    if (this.enemyHealth <= 0 || this.health <= 0) return;
+    if (this.health <= 0) {
+      this.defeatCountdown = Math.max(0, this.defeatCountdown - dt);
+      return;
+    }
+    if (this.enemyHealth <= 0) return;
     const dx = player.x - this.group.position.x;
     const dz = player.z - this.group.position.z;
     this.distance = Math.hypot(dx, dz);
@@ -188,6 +196,7 @@ export class CombatSystem {
           isHeavyAttack: false, isCritical: false,
         }, 12, canBlock, this.dodgeIFrames > 0);
         this.health = Math.max(0, this.health - result.finalDamage);
+        if (this.health === 0) this.defeatCountdown = 1.5;
         if (canBlock) this.stamina = Math.max(0, this.stamina - result.staminaDrainOnBlock);
         this.enemyCooldown = 1.3;
       }
@@ -206,6 +215,26 @@ export class CombatSystem {
     if (this.engaged) this.group.rotation.y = Math.atan2(dx, dz);
   }
 
+  needsRespawn(): boolean {
+    return this.health <= 0 && this.defeatCountdown <= 0;
+  }
+
+  resetAfterDefeat(): void {
+    this.health = PLAYER_STATS.maxHealth;
+    this.stamina = PLAYER_STATS.maxStamina;
+    this.enemyHealth = ENEMY_MAX_HEALTH;
+    this.group.visible = true;
+    this.group.position.copy(this.spawn);
+    this.enemyCooldown = 1.5;
+    this.enemyWindup = 0;
+    this.attackCooldown = 0;
+    this.dodgeIFrames = 0;
+    this.engaged = false;
+    this.distance = Infinity;
+    this.defeatCountdown = 0;
+    this.respawnNoticeRemaining = 4;
+  }
+
   renderUpdate(dt: number): void {
     if (this.slashTime > 0) {
       this.slashTime -= dt;
@@ -221,6 +250,7 @@ export class CombatSystem {
       enemyHealth: Math.round(this.enemyHealth), enemyMaxHealth: ENEMY_MAX_HEALTH,
       enemyAlive: this.enemyHealth > 0, enemyDistance: this.distance,
       enemyEngaged: this.engaged, blocking: this.blocking,
+      respawnNotice: this.respawnNoticeRemaining > 0,
     };
   }
 
