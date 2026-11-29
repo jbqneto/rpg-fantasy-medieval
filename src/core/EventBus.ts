@@ -6,6 +6,9 @@ export interface WorldEvents {
   interactableActivated: { interactable: InteractableDefinition };
   playerCollision: { intensity: number; normalX: number; normalZ: number };
   playerLanded: { impactSpeed: number; surface: string };
+  enemyDamaged: { enemyId: string; archetypeId: string; x: number; y: number; z: number; remainingHealth: number };
+  enemyKilled: { enemyId: string; archetypeId: string; encounterId: string; x: number; z: number };
+  lootCollected: { lootId: string; itemId: string; kind: 'potion' | 'quest'; healed: number; count: number };
 }
 
 type EventHandler<T> = (payload: T) => void;

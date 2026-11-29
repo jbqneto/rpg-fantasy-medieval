@@ -1,3 +1,4 @@
+import { LOOT_ITEMS } from '../combat/CombatContracts';
 import type { CombatHudSnapshot } from '../combat/CombatSystem';
 
 function ResourceBar({
@@ -28,7 +29,21 @@ export function CombatHud({ combat }: { combat: CombatHudSnapshot }) {
         <ResourceBar label="Health" current={combat.health} max={combat.maxHealth} color="bg-red-700" />
         <ResourceBar label="Stamina" current={combat.stamina} max={combat.maxStamina} color="bg-amber-600" />
         <div className="text-[10px] text-white/70">LMB / F Attack · RMB / R Block · Q Dodge</div>
+        {Object.entries(combat.questItems ?? {}).map(([id, count]) => (
+          <div key={id} className="text-[11px] text-amber-100/90">{LOOT_ITEMS[id]?.label ?? id} ×{count}</div>
+        ))}
       </div>
+      {combat.nearbyLoot && (
+        <div className="pointer-events-none fixed bottom-40 left-1/2 -translate-x-1/2 rounded-md bg-black/75 border border-amber-500/50 px-4 py-2 text-sm text-amber-50">
+          <span className="mr-2 rounded bg-amber-500 px-1.5 font-bold text-black">E</span>
+          Pick up {combat.nearbyLoot}
+        </div>
+      )}
+      {combat.lootNotice && (
+        <div role="status" className="pointer-events-none fixed right-5 top-28 rounded-md bg-black/75 border border-emerald-500/40 px-4 py-2 text-sm text-emerald-100">
+          + {combat.lootNotice}
+        </div>
+      )}
       {combat.respawnNotice && (
         <div className="pointer-events-none fixed left-1/2 top-40 -translate-x-1/2 rounded-md bg-black/75 border border-amber-600/40 px-5 py-3 text-sm text-amber-100 text-center">
           You were defeated. Returned to Oakhaven.
@@ -36,7 +51,7 @@ export function CombatHud({ combat }: { combat: CombatHudSnapshot }) {
       )}
       {combat.enemyAlive && combat.enemyEngaged && (
         <div className="pointer-events-none fixed left-1/2 top-28 -translate-x-1/2 w-52 text-center">
-          <div className="text-xs font-semibold text-amber-100 drop-shadow-md">Hollowdeep Restless Guard</div>
+          <div className="text-xs font-semibold text-amber-100 drop-shadow-md">{combat.enemyName ?? 'Enemy'}</div>
           <ResourceBar label="Enemy" current={combat.enemyHealth} max={combat.enemyMaxHealth} color="bg-red-700" />
         </div>
       )}

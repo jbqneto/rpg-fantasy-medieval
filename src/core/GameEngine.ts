@@ -146,8 +146,8 @@ export class GameEngine {
     this.materials = new MaterialLibrary(maxAniso, this.isSoftwareGl);
     this.lighting = new LightingSystem(this.scene, this.renderer, this.lightingId, this.isSoftwareGl);
     this.world = new WorldBuilder(this.scene, this.materials, this.collisions);
-    this.combat = new CombatSystem(this.collisions);
-    this.combatVisuals = new CombatVisuals(this.scene, this.combat.getPresentationState());
+    this.combat = new CombatSystem(this.collisions, this.events);
+    this.combatVisuals = new CombatVisuals(this.scene, this.combat.getEnemyPresentations());
     this.lastCombat = this.combat.getSnapshot();
 
     // 3. Playable Hooded Ranger & Third-Person Camera
@@ -199,6 +199,16 @@ export class GameEngine {
     this.input.setMovementBlocked(true); // Unlocked as soon as async init completes
 
     // 5. Event Subscriptions (Region discovery banners & future extension hooks)
+    // Combat feedback rides the event bus so it stays per enemy (packs, focus switches).
+    this.events.on('enemyDamaged', ({ enemyId, x, y, z }) => {
+      this.combatVisuals.enemyHit(enemyId, x, y, z);
+      this.audio.playCombatSfx('hit');
+    });
+    this.events.on('enemyKilled', () => this.audio.playCombatSfx('death'));
+    this.events.on('lootCollected', () => {
+      this.audio.playInspectChime();
+      this.pushHudSnapshot();
+    });
     this.events.on('regionEntered', ({ region }) => {
       this.showRegionBanner(region);
     });
@@ -466,6 +476,8 @@ export class GameEngine {
       this.closeLore();
       return;
     }
+    // Loot beats interactables: a drop at your feet is what E means after a fight.
+    if (this.stateMachine.isPlaying() && this.combat.collectLoot(this.player.position)) return;
     const focused = this.interactions.focused;
     if (!focused) return;
 
@@ -602,7 +614,7 @@ export class GameEngine {
                 : combat.playerAction === 'dodging' ? DODGE_DURATION_SEC : undefined,
             );
             this.emitCombatFeedback(combat);
-            this.combatVisuals.update(dt, this.combat.getPresentationState());
+            this.combatVisuals.update(dt, this.combat.getEnemyPresentations(), this.combat.getLootPresentations());
             this.materials.update(this.elapsed, this.lighting.getLanternBoost());
             this.world.update(
               dt,
@@ -652,11 +664,6 @@ export class GameEngine {
   private emitCombatFeedback(next: ReturnType<CombatSystem['getSnapshot']>): void {
     const prev = this.lastCombat;
     this.lastCombat = next;
-    if (next.enemyHealth < prev.enemyHealth) {
-      this.combatVisuals.enemyHit(this.combat.getPresentationState());
-      this.audio.playCombatSfx('hit');
-    }
-    if (next.enemyState === 'dead' && prev.enemyState !== 'dead') this.audio.playCombatSfx('death');
     if (next.health < prev.health) {
       const blocked = prev.playerAction === 'blocking' || next.playerAction === 'guardBroken';
       this.combatVisuals.heroHit(this.player.position, blocked);

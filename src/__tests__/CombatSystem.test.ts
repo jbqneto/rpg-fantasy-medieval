@@ -3,17 +3,27 @@ import * as THREE from 'three';
 import { CollisionSystem } from '../core/CollisionSystem';
 import { isMeleeTargetInArc, CombatSystem } from '../combat/CombatSystem';
 
-import { DODGE_DURATION_SEC, STARTER_WEAPONS } from '../combat/CombatContracts';
+import {
+  DODGE_DURATION_SEC, EncounterDefinition, getEnemyArchetype, SAFE_ZONE_MIN_X, STARTER_WEAPONS,
+  WHISPERWOOD_ENCOUNTERS,
+} from '../combat/CombatContracts';
+import { WorldEventBus } from '../core/EventBus';
 
-function encounter() {
+const GUARD_AT_86: EncounterDefinition = {
+  id: 'test_guard', encounterId: 'test', archetypeId: 'hollowdeep_skeleton_guard', x: 86, z: 12, lootItemId: 'relic_iron',
+};
+
+function encounter(encounters: EncounterDefinition[] = [GUARD_AT_86]) {
   const world = new CollisionSystem();
-  const combat = new CombatSystem(world);
+  const events = new WorldEventBus();
+  const combat = new CombatSystem(world, events, encounters);
   const player = new THREE.Vector3(86, world.getGroundInfo(86, 12).height, 10);
   function ticks(count: number, blocking = false, yaw = 0) {
     for (let i = 0; i < count; i++) combat.fixedUpdate(1 / 60, player, blocking, yaw);
     return combat.getSnapshot();
   }
-  return { world, combat, player, ticks };
+  const enemy = (i = 0) => combat.getEnemyPresentations()[i];
+  return { world, events, combat, player, ticks, enemy };
 }
 
 describe('Real-time melee target acquisition', () => {
@@ -63,10 +73,10 @@ describe('Fixed-step encounter', () => {
   it('locks guard yaw during windup and misses a player who circles behind', () => {
     const {combat, player, ticks} = encounter();
     expect(ticks(1).enemyState).toBe('windup');
-    const yaw = combat.getPresentationState().yaw;
+    const yaw = combat.getEnemyPresentations()[0].yaw;
     player.z = 14;
     expect(ticks(20).enemyState).toBe('windup');
-    expect(combat.getPresentationState().yaw).toBe(yaw);
+    expect(combat.getEnemyPresentations()[0].yaw).toBe(yaw);
     expect(ticks(9).enemyState).toBe('strike');
     const state = ticks(1);
     expect(state.enemyState).toBe('recovery');
@@ -108,13 +118,13 @@ describe('Fixed-step encounter', () => {
     player.set(72.5, world.getGroundInfo(72.5, 13.5).height, 13.5);
     for (let i = 0; i < 600; i++) {
       ticks(1);
-      const {x,z} = combat.getPresentationState();
+      const {x,z} = combat.getEnemyPresentations()[0];
       expect(Math.abs(x - 74.9) >= 0.9 || Math.abs(z - 13.5) >= 0.9).toBe(true);
     }
     expect(combat.getSnapshot().health).toBeLessThan(combat.getSnapshot().maxHealth);
     player.x = 30;
     expect(ticks(650).enemyState).toBe('idle');
-    expect(combat.getPresentationState().x).toBeCloseTo(86, 1);
+    expect(combat.getEnemyPresentations()[0].x).toBeCloseTo(86, 1);
   });
 
   it('keeps defeated enemies dead and resets a defeated player with no pending action', () => {
@@ -124,12 +134,120 @@ describe('Fixed-step encounter', () => {
       ticks(30);
     }
     expect(ticks(100).enemyState).toBe('dead');
-    expect(combat.getPresentationState().alive).toBe(false);
+    expect(combat.getEnemyPresentations()[0].alive).toBe(false);
     combat.resetAfterDefeat();
     ticks(2400);
     expect(combat.needsRespawn()).toBe(true);
     combat.resetAfterDefeat();
     const state = combat.getSnapshot();
     expect(state).toMatchObject({health: state.maxHealth, stamina: state.maxStamina, enemyAlive: true, playerAction: 'idle'});
+  });
+});
+
+/** Swing at enemy `i` until it dies (yaw aimed at it each swing). */
+function killEnemy(e: ReturnType<typeof encounter>, i = 0) {
+  for (let n = 0; n < 60 && !e.enemy(i).dead; n++) {
+    const { x, z } = e.enemy(i);
+    e.combat.attack(e.player, Math.atan2(x - e.player.x, z - e.player.z));
+    e.ticks(30, false, Math.atan2(x - e.player.x, z - e.player.z));
+  }
+  expect(e.enemy(i).dead).toBe(true);
+}
+
+describe('Whisperwood encounters (P3-03..P3-06)', () => {
+  it('spawns 4 deterministic encounters east of the safe zone with a faster, frailer stalker', () => {
+    const combat = new CombatSystem(new CollisionSystem());
+    const enemies = combat.getEnemyPresentations();
+    expect(enemies.map((e) => e.id)).toEqual(WHISPERWOOD_ENCOUNTERS.map((e) => e.id));
+    expect(new Set(WHISPERWOOD_ENCOUNTERS.map((e) => e.encounterId)).size).toBe(4);
+    expect(enemies.every((e) => e.x >= SAFE_ZONE_MIN_X)).toBe(true);
+    const stalker = getEnemyArchetype('briar_stalker');
+    const guard = getEnemyArchetype('hollowdeep_skeleton_guard');
+    expect(stalker.moveSpeed).toBeGreaterThan(guard.moveSpeed);
+    expect(stalker.windupSec).toBeLessThan(guard.windupSec);
+    expect(stalker.visual).not.toBe(guard.visual);
+    expect(stalker.lunge).toBeDefined();
+  });
+
+  it('stalker lunges forward on the strike and connects', () => {
+    const e = encounter([{ ...GUARD_AT_86, id: 'stalker', archetypeId: 'briar_stalker' }]);
+    e.player.z = 12 - 2.5;
+    e.ticks(1);
+    expect(e.combat.getSnapshot().enemyState).toBe('windup');
+    const before = e.enemy().z;
+    let lunged = false;
+    for (let i = 0; i < 40; i++) {
+      e.ticks(1);
+      lunged ||= e.enemy().lunging;
+    }
+    expect(lunged).toBe(true);
+    expect(e.enemy().z).toBeLessThan(before);
+    expect(e.combat.getSnapshot().health).toBeLessThan(e.combat.getSnapshot().maxHealth);
+  });
+
+  it('never chases into the town safe zone and ignores players inside it', () => {
+    const e = encounter([{ ...GUARD_AT_86, x: 18, z: 12 }]);
+    e.player.set(15, e.world.getGroundInfo(15, 12).height, 12);
+    for (let i = 0; i < 600; i++) {
+      e.ticks(1);
+      e.player.x = Math.max(8, e.player.x - 0.02);
+      expect(e.enemy().x).toBeGreaterThanOrEqual(SAFE_ZONE_MIN_X);
+      expect(e.enemy().y).toBeCloseTo(e.world.getGroundInfo(e.enemy().x, e.enemy().z).height, 5);
+    }
+    expect(e.enemy().engaged).toBe(false);
+  });
+
+  it('keeps packmates apart while chasing', () => {
+    const e = encounter([GUARD_AT_86, { ...GUARD_AT_86, id: 'test_guard_2', x: 86.4 }]);
+    e.player.z = 4;
+    for (let i = 0; i < 240; i++) e.ticks(1);
+    expect(Math.hypot(e.enemy(0).x - e.enemy(1).x, e.enemy(0).z - e.enemy(1).z)).toBeGreaterThan(0.5);
+  });
+
+  it('drops contextual loot once, heals on a potion, counts quest items and emits events', () => {
+    const e = encounter([
+      { ...GUARD_AT_86, id: 'a', lootItemId: 'healing_draught' },
+      { ...GUARD_AT_86, id: 'b', x: 86.8, lootItemId: 'relic_iron' },
+    ]);
+    const killed: string[] = [];
+    const collected: { itemId: string; healed: number; count: number }[] = [];
+    e.events.on('enemyKilled', ({ enemyId }) => killed.push(enemyId));
+    e.events.on('lootCollected', (p) => collected.push(p));
+
+    killEnemy(e, 0);
+    killEnemy(e, 1);
+    expect(killed).toEqual(['a', 'b']);
+    expect(e.combat.getLootPresentations().map((l) => l.itemId).sort()).toEqual(['healing_draught', 'relic_iron']);
+    const hurt = e.combat.getSnapshot().health;
+
+    for (const drop of e.combat.getLootPresentations()) {
+      e.player.set(drop.x, drop.y, drop.z);
+      e.ticks(1); // proximity pickup
+    }
+    expect(e.combat.getLootPresentations()).toHaveLength(0);
+    expect(collected.map((c) => c.itemId).sort()).toEqual(['healing_draught', 'relic_iron']);
+    const potion = collected.find((c) => c.itemId === 'healing_draught')!;
+    expect(e.combat.getSnapshot().health).toBe(Math.min(e.combat.getSnapshot().maxHealth, hurt + potion.healed));
+    expect(e.combat.getSnapshot().questItems).toEqual({ relic_iron: 1 });
+
+    // Respawned enemies can be fought again but never drop twice.
+    e.combat.resetAfterDefeat();
+    e.player.set(86, e.world.getGroundInfo(86, 10).height, 10);
+    e.ticks(100);
+    killEnemy(e, 0);
+    expect(e.combat.getLootPresentations()).toHaveLength(0);
+  });
+
+  it('collects with E only inside the interact radius', () => {
+    const e = encounter();
+    killEnemy(e);
+    const [drop] = e.combat.getLootPresentations();
+    e.player.set(drop.x + 5, drop.y, drop.z);
+    expect(e.combat.collectLoot(e.player)).toBe(false);
+    e.player.set(drop.x + 2, drop.y, drop.z);
+    e.ticks(1);
+    expect(e.combat.getSnapshot().nearbyLoot).toBe('Eldermere Relic Iron');
+    expect(e.combat.collectLoot(e.player)).toBe(true);
+    expect(e.combat.collectLoot(e.player)).toBe(false);
   });
 });
