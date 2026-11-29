@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "in_progress",
-  "phase": "P3",
-  "current_task": "P3-02",
+  "status": "done",
+  "phase": "P1",
+  "current_task": "P1-06",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "02ecce3",
+  "last_commit": "b745636",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:38:14.580Z",
-  "next_action": "P3-03/P3-04",
+  "updated_at": "2026-11-29T21:38:34.416Z",
+  "next_action": "P2-06 (t16) e P3-01/P3-02 (t19)",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -172,12 +172,12 @@
       "branch": null
     },
     "P1-06": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "hydrogen",
-      "last_event": "2026-11-29T21:32:00.667Z",
-      "note": "Executando gate P1-06: 3 vitorias + 3 mortes/respawns no Chrome WebGL.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:38:34.416Z",
+      "note": "Gate P1 fechado!",
+      "commit": "b745636",
+      "evidence": "Chrome ANGLE (AMD Radeon): 3 derrotas/respawns completos em (-24, 7.41, 54) HP 272/272 + 3 vitorias reais via tecla F (12 golpes cada, 240->0 HP), 0 erros de console; screenshots p1-06-victory/respawn.png",
       "tests": null,
       "branch": null
     },
@@ -232,5 +232,5 @@
       "branch": null
     }
   },
-  "note": "Delegado junto com P3-01 para t19: conectar pine_tree_alt/oak_tree_alt, cogumelos, troncos caidos e instancing/LOD."
+  "note": "Gate P1 fechado!"
 }
