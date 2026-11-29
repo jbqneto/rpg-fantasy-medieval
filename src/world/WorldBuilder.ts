@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
-import { fitModelToBounds } from '../assets/ModelPlacement';
-import { createQuaterniusCottage } from './CottagePrefab';
+import { CottageTypology, createQuaterniusCottage } from './CottagePrefab';
 import { WorldDecorations } from './WorldDecorations';
 import { QualityPreset } from '../config/constants';
 import { VILLAGE_BUILDINGS } from '../config/worldData';
@@ -88,7 +87,13 @@ export class WorldBuilder {
    * The explorable tavern and its working door remain procedural for now.
    */
   installExternalBuildingAssets(assets: AssetManager): number {
+    const typologies: readonly CottageTypology[] = [
+      'transverse_hall',
+      'gable_front',
+      'artisan_chimney',
+    ];
     let replaced = 0;
+    let cottageIndex = 0;
     for (const def of VILLAGE_BUILDINGS) {
       if (def.kind !== 'cottage_slate' && def.kind !== 'cottage_thatch') continue;
       const original = this.villageBuildingModels.get(def.id);
@@ -96,19 +101,17 @@ export class WorldBuilder {
 
       const width = def.kind === 'cottage_slate' ? 7.4 : 6.6;
       const depth = def.kind === 'cottage_slate' ? 5.8 : 5.4;
-      const modular = createQuaterniusCottage(assets, {
-        width, depth, height: 3.35,
+      const typology = typologies[cottageIndex % typologies.length];
+      cottageIndex++;
+
+      const model = createQuaterniusCottage(assets, {
+        width,
+        depth,
+        height: 3.35,
         roof: def.kind === 'cottage_slate' ? 'modular_roof_large' : 'modular_roof_small',
+        typology,
       });
-
-      // Fallback for custom whole-house assets already supported by Milestone 1.
-      const whole = modular ? null : assets.instantiateModel('medieval_house_a');
-      if (!modular && !whole) continue;
-
-      const model = modular ?? whole!.root;
-      if (!modular && !fitModelToBounds(model, {
-        maxWidth: width, maxDepth: depth, maxHeight: 6.2,
-      })) continue;
+      if (!model) continue;
 
       const replacement = new THREE.Group();
       replacement.name = `GLB_${def.id}`;
