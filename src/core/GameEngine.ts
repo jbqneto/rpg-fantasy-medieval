@@ -269,8 +269,9 @@ export class GameEngine {
     // Upgrade hero character automatically if user installed a KayKit/glTF hero pack
     const externalHero = this.assets.instantiateModel('adventurer_hero');
     if (externalHero) {
-      const extraClips = this.assets.instantiateModel('adventurer_animations')?.animations ?? [];
-      const clips = [...externalHero.animations, ...extraClips];
+      // Play only clips embedded in the exact character GLB; mixing KayKit and
+      // Quaternius rigs without retargeting can corrupt bone transforms.
+      const clips = externalHero.animations;
       // Avoid replacing the procedural animated ranger with an inert T-pose.
       if (clips.some((clip) => /idle/i.test(clip.name)) &&
           clips.some((clip) => /walk|run/i.test(clip.name)) &&
