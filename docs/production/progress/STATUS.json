@@ -3,13 +3,13 @@
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "in_progress",
   "phase": "P2",
-  "current_task": "P2-03",
+  "current_task": "P2-07",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "b264f0b",
+  "last_commit": "31c58b1",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:20:02.245Z",
-  "next_action": "P2-04 / P2-07",
+  "updated_at": "2026-11-29T21:25:52.046Z",
+  "next_action": "P2-08",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -132,15 +132,35 @@
       "branch": null
     },
     "P2-03": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:25:51.948Z",
+      "note": "P2-03 integrada.",
+      "commit": "31c58b1",
+      "evidence": "14 edificios + 4 bancas + FUTURE_NPC_ANCHORS integrados; lint/test (33/33)/build ok; walk-test CollisionSystem nas 3 vias (blocked=false) e 3 capturas ANGLE AMD Radeon",
+      "tests": null,
+      "branch": null
+    },
+    "P2-04": {
       "status": "in_progress",
       "agent": "argon",
-      "last_event": "2026-11-29T21:20:02.245Z",
-      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: distribuir 14 edificios + 4 bancas de mercado conforme OAKHAVEN_LAYOUT.md preservando taverna e ferraria.",
+      "last_event": "2026-11-29T21:25:51.996Z",
+      "note": "Delegado para t19 em ../eldermere-p2-city: pass de props e micro-historias (lanternas, barris, carrinhos, canteiros, cerca) sem obstruir rotas/NPCs.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P2-07": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:25:52.046Z",
+      "note": "Delegado junto com P2-04 para t19: 2o interior acessivel em warden_barracks_interior (-33.5, 36.0) preservando taverna funcional.",
       "commit": null,
       "evidence": null,
       "tests": null,
       "branch": null
     }
   },
-  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: distribuir 14 edificios + 4 bancas de mercado conforme OAKHAVEN_LAYOUT.md preservando taverna e ferraria."
+  "note": "Delegado junto com P2-04 para t19: 2o interior acessivel em warden_barracks_interior (-33.5, 36.0) preservando taverna funcional."
 }
