@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P1",
-  "current_task": "P1-04",
+  "current_task": "P1-02",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "e85c2a6",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:12:48.020Z",
-  "next_action": "P1-01 e P1-02",
+  "updated_at": "2026-11-29T21:13:14.184Z",
+  "next_action": "Validar P1-06 no Chrome WebGL2",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -100,7 +100,27 @@
       "evidence": null,
       "tests": null,
       "branch": null
+    },
+    "P1-01": {
+      "status": "in_progress",
+      "agent": "codex",
+      "last_event": "2026-11-29T21:13:14.131Z",
+      "note": "Delegado para t1b (gpt-6.2-astra) em ../eldermere-p1-combat (af1a320): pivo/escala/visibilidade de adventurer_hero.glb e clips (Idle, Walking, Run, Jump, Roll, Run_swordAttack, Death).",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P1-02": {
+      "status": "in_progress",
+      "agent": "codex",
+      "last_event": "2026-11-29T21:13:14.184Z",
+      "note": "Delegado junto com P1-01 para t1b: conectar quaternius_sword ao bone Palm.R / MiddleHand.R e telegraph visivel no GLB do esqueleto.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "P1-04 integrada."
+  "note": "Delegado junto com P1-01 para t1b: conectar quaternius_sword ao bone Palm.R / MiddleHand.R e telegraph visivel no GLB do esqueleto."
 }
