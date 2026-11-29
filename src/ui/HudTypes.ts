@@ -42,4 +42,5 @@ export interface HudSnapshot {
   sensitivity: number;
   collisionFlash: number;
   webglLost: boolean;
+  saveNotice?: string | null;
 }
