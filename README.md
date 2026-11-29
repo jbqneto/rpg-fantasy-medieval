@@ -78,6 +78,7 @@ npm run build
 
 ## Documentation
 
+- [`docs/code-quality-review.md`](./docs/code-quality-review.md) — KISS/DRY/encapsulation audit, applied refactors and remaining trade-offs.
 - [`docs/architecture.md`](./docs/architecture.md) — Engine architecture, fixed-timestep loop, Rapier 3D integration, `AnimationMixer`, and extension points.
 - [`docs/world-design.md`](./docs/world-design.md) — Region map, landmark coordinates, sightlines, and road connectivity.
 - [`docs/asset-pipeline.md`](./docs/asset-pipeline.md) — Blender normalization, `glTF-Transform` optimization, and installing external `.glb` packs.
