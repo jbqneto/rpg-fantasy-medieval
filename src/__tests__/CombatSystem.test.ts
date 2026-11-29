@@ -14,9 +14,8 @@ describe('Real-time melee target acquisition', () => {
   });
 
   it('lets the player defeat the skeleton using successive real-time strikes', () => {
-    const scene = new THREE.Scene();
     const collisions = new CollisionSystem();
-    const combat = new CombatSystem(scene, collisions);
+    const combat = new CombatSystem(collisions);
     const player = new THREE.Vector3(86, 0, 10); // Guard spawns at x=86, z=12.
 
     try {
@@ -27,7 +26,7 @@ describe('Real-time melee target acquisition', () => {
       expect(combat.getSnapshot().enemyAlive).toBe(false);
       expect(combat.getSnapshot().enemyHealth).toBe(0);
     } finally {
-      combat.dispose();
+      collisions.clear();
     }
   });
 
