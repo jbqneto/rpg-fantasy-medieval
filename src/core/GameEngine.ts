@@ -22,6 +22,7 @@ import { LightingSystem } from '../rendering/LightingSystem';
 import { MaterialLibrary } from '../rendering/MaterialLibrary';
 import { AudioSystem } from '../systems/AudioSystem';
 import { InteractionSystem } from '../systems/InteractionSystem';
+import { NpcSystem } from '../world/NpcSystem';
 import { WorldBuilder } from '../world/WorldBuilder';
 import { CollisionSystem } from './CollisionSystem';
 import { GameplayExtensionRegistry, WorldEventBus } from './EventBus';
@@ -68,6 +69,7 @@ export class GameEngine {
   private world: WorldBuilder;
   private combat: CombatSystem;
   private combatVisuals: CombatVisuals;
+  private npcs: NpcSystem;
   private lastCombat: ReturnType<CombatSystem['getSnapshot']>;
   private rangerModel: RangerModel;
   private player: PlayerController;
@@ -145,6 +147,8 @@ export class GameEngine {
     this.player = new PlayerController(this.rangerModel, this.collisions);
     this.thirdPersonCamera = new ThirdPersonCamera(width / height);
     this.interactions = new InteractionSystem(this.scene);
+    this.npcs = new NpcSystem(this.scene, this.collisions);
+    this.interactions.addInteractables(this.npcs.interactables);
     this.audio = new AudioSystem();
 
     // 4. Input Manager (Pointer Lock + Click-Drag Fallback)
@@ -298,6 +302,7 @@ export class GameEngine {
     this.world.decorations.install(this.assets);
     this.world.applyQuality(QUALITY_PRESETS[this.qualityId]);
     this.combatVisuals.installEnemyModel(this.assets);
+    this.npcs.installModels(this.assets);
 
     // Upgrade hero character automatically if user installed a KayKit/glTF hero pack
     const externalHero = this.assets.instantiateModel('adventurer_hero');
@@ -575,6 +580,7 @@ export class GameEngine {
               this.collisions,
             );
             this.interactions.update(dt, this.elapsed, this.player.position, this.events);
+            this.npcs.update(dt, this.player.position);
             this.audio.update(dt, this.elapsed, this.player.position);
             this.extensions.update(dt);
           }
@@ -688,6 +694,7 @@ export class GameEngine {
     this.interactions.dispose();
     this.rangerModel.dispose();
     this.combatVisuals.dispose();
+    this.npcs.dispose();
     this.world.dispose();
     this.lighting.dispose();
     this.materials.dispose();

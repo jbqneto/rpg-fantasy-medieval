@@ -13,6 +13,8 @@ export class InteractionSystem {
   focused: InteractableDefinition | null = null;
   currentRegion: RegionDefinition | null = null;
 
+  private items: InteractableDefinition[] = [...INTERACTABLES];
+
   private highlightGroup = new THREE.Group();
   private ringMesh: THREE.Mesh;
   private beaconMesh: THREE.Mesh;
@@ -52,6 +54,11 @@ export class InteractionSystem {
     scene.add(this.highlightGroup);
   }
 
+  /** Register runtime interactables (e.g. NPCs) alongside the static world list. */
+  addInteractables(items: readonly InteractableDefinition[]): void {
+    this.items.push(...items);
+  }
+
   update(
     dt: number,
     elapsed: number,
@@ -62,8 +69,8 @@ export class InteractionSystem {
     let best: InteractableDefinition | null = null;
     let bestDistSq = Infinity;
 
-    for (let i = 0; i < INTERACTABLES.length; i++) {
-      const item = INTERACTABLES[i];
+    for (let i = 0; i < this.items.length; i++) {
+      const item = this.items[i];
       const rad = item.radius ?? INTERACTION_CONFIG.DEFAULT_RADIUS;
       const dx = playerPos.x - item.x;
       const dz = playerPos.z - item.z;
