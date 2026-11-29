@@ -63,7 +63,7 @@ const PROVENANCE = [
     mirrorKey: 'world',
     source: 'public/assets/world/quaternius/licenses/Stylized_Nature_MegaKit_Standard_LICENSE.txt',
     destination: 'licenses/quaternius/stylized-nature-standard-LICENSE.txt',
-    sha: 'd0fefddda140cd5892813f0387d038c78bc7af1',
+    sha: 'd0fefddda140cd5892813f0387d038c78bc7af1a',
     marker: 'CC0 1.0 Universal',
   },
   {
