@@ -32,6 +32,28 @@ The preview GitHub Actions workflow downloads the same pinned GLBs and
 publishes its built `dist/`. Model orientation, modular joints, collision and
 visual performance must still be inspected manually in the browser.
 
+### Verified licensing and GLB decoding
+
+The installer now also downloads and verifies the **CC0 Standard LICENSE.txt**
+files for Medieval Village MegaKit and Stylized Nature MegaKit and preserves a
+pinned character-source attribution/provenance note under
+`public/assets/licenses/quaternius/`. All downloaded provenance files are
+verified against their pinned Git blob hashes before models are enabled.
+The authoritative author pages also identify the Animated Knight and Animated
+Monster releases as CC0. File hashes prove the selected source bytes have not
+changed, not independent copyright ownership.
+
+Some curated GLBs are compressed with `EXT_meshopt_compression`:
+`AssetManager` configures `GLTFLoader.setMeshoptDecoder(MeshoptDecoder)`
+so the browser can actually decode those files. If converting your own models
+with Draco or KTX2 instead, add the corresponding loader support explicitly.
+
+The `Verify licensed visual asset bootstrap` GitHub Actions workflow builds
+with the **real downloaded GLBs** and publishes a downloadable
+`eldermere-quaternius-visual-preview` artifact (`dist/`, 7-day retention).
+CI verifies install integrity, model metadata, TypeScript and bundling; it does
+**not** replace visual QA of animations, house joints, camera and collisions.
+
 ## Directory Convention
 
 Place optimized `.glb` assets under `public/assets/`:
