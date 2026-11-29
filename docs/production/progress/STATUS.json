@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P3",
-  "current_task": "P3-06",
+  "current_task": "P3-07",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "62d86a8",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:53:37.993Z",
-  "next_action": "P3-07 (QA exploracao/combate 2 monstros) e P4-03 (integracao Quest+Save)",
+  "updated_at": "2026-11-29T21:53:58.834Z",
+  "next_action": "Integrar P4-02 (t19) e iniciar P4-03 (loop completo Quest+Save)",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -300,7 +300,17 @@
       "evidence": null,
       "tests": null,
       "branch": null
+    },
+    "P3-07": {
+      "status": "in_progress",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:53:58.834Z",
+      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: QA da floresta Whisperwood (combate contra Briar Stalker + Esqueleto, loot, safe-zone, performance ANGLE).",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "P3-06 integrada."
+  "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: QA da floresta Whisperwood (combate contra Briar Stalker + Esqueleto, loot, safe-zone, performance ANGLE)."
 }
