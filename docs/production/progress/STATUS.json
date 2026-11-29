@@ -1,14 +1,46 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "planning",
+  "status": "in_progress",
   "phase": "P0",
-  "current_task": "P0-01",
+  "current_task": "P0-03",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
+  "last_commit": "b6cb698",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29",
-  "next_action": "Após merge do PR de documentação, atualizar a main local, criar feat/eldermere-playable-demo e executar P0-01.",
-  "tasks": {},
-  "note": "Checkpoint inicial do planejamento; nenhuma tarefa de implementação futura foi concluída."
+  "updated_at": "2026-11-29T21:00:00.087Z",
+  "next_action": "Executar smoke test em navegador WebGL (P0-03) e baseline de 7 cenas (P0-04)",
+  "tasks": {
+    "P0-01": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T20:59:59.978Z",
+      "note": "Leitura obrigatoria concluida e branch de execucao criada.",
+      "commit": "b6cb698",
+      "evidence": "main b6cb698 limpa; branch feat/eldermere-playable-demo criada e publicada no origin",
+      "tests": null,
+      "branch": null
+    },
+    "P0-02": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:00:00.031Z",
+      "note": "Assets CC0 instalados e inventariados localmente.",
+      "commit": "b6cb698",
+      "evidence": "bun run assets:bootstrap: 18/18 GLBs Quaternius CC0 verificados; installed-packs.json e inspect-glb.mjs (hero 12 clips, skeleton 5 clips, sword 0 clips)",
+      "tests": null,
+      "branch": null
+    },
+    "P0-03": {
+      "status": "in_progress",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:00:00.087Z",
+      "note": "lint (tsc --noEmit), test (9 arquivos, 28/28 testes) e build (vite build 992ms) aprovados; falta smoke test no navegador WebGL.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    }
+  },
+  "note": "lint (tsc --noEmit), test (9 arquivos, 28/28 testes) e build (vite build 992ms) aprovados; falta smoke test no navegador WebGL."
 }
