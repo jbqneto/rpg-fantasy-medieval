@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
+import { CombatSystem, CombatHudSnapshot } from '../combat/CombatSystem';
 import {
   CAMERA_CONFIG,
   INTERACTION_CONFIG,
@@ -34,6 +35,7 @@ export interface CompassLandmarkMarker {
 
 export interface HudSnapshot {
   gameState: GameState;
+  combat: CombatHudSnapshot;
   loadingProgress: number;
   loadingLabel: string;
   tavernDoorOpen: boolean;
@@ -125,6 +127,7 @@ export class GameEngine {
   private materials: MaterialLibrary;
   private lighting: LightingSystem;
   private world: WorldBuilder;
+  private combat: CombatSystem;
   private rangerModel: RangerModel;
   private player: PlayerController;
   private thirdPersonCamera: ThirdPersonCamera;
@@ -188,6 +191,7 @@ export class GameEngine {
     this.materials = new MaterialLibrary(maxAniso, this.isSoftwareGl);
     this.lighting = new LightingSystem(this.scene, this.renderer, this.lightingId, this.isSoftwareGl);
     this.world = new WorldBuilder(this.scene, this.materials, this.collisions);
+    this.combat = new CombatSystem(this.scene, this.collisions);
 
     // 3. Playable Hooded Ranger & Third-Person Camera
     this.rangerModel = new RangerModel(this.materials);
@@ -202,6 +206,17 @@ export class GameEngine {
     // 4. Input Manager (Pointer Lock + Click-Drag Fallback)
     this.input = new InputManager(this.renderer.domElement, {
       onInteract: () => this.handleInteractPress(),
+      onAttack: () => {
+        if (this.stateMachine.isPlaying() && this.combat.attack(this.player.position, this.player.facingYaw)) {
+          this.pushHudSnapshot();
+        }
+      },
+      onDodge: () => {
+        if (this.stateMachine.isPlaying() && this.combat.dodge()) {
+          this.player.beginDodge(this.thirdPersonCamera.yaw, this.input);
+          this.pushHudSnapshot();
+        }
+      },
       onToggleHud: () => {
         if (this.stateMachine.isPlaying()) {
           this.callbacks.onToggleHud?.();
@@ -303,6 +318,7 @@ export class GameEngine {
 
     // Upgrade village cottage visuals when a licensed GLB house pack is installed.
     this.world.installExternalBuildingAssets(this.assets);
+    this.combat.installEnemyModel(this.assets);
 
     // Upgrade hero character automatically if user installed a KayKit/glTF hero pack
     const externalHero = this.assets.instantiateModel('adventurer_hero');
@@ -532,6 +548,7 @@ export class GameEngine {
           );
           // Single authoritative Rapier step per 60 Hz simulation tick.
           // Movement is first resolved by the controller and analytical decks.
+          this.combat.fixedUpdate(fixedDt, this.player.position, this.input.isBlocking());
           this.physics.syncPlayerPosition(
             this.player.position.x,
             this.player.position.y,
@@ -543,6 +560,7 @@ export class GameEngine {
           if (!isPaused) {
             this.elapsed += dt;
             this.player.updateVisuals(dt);
+            this.combat.renderUpdate(dt);
             this.materials.update(this.elapsed, this.lighting.getLanternBoost());
             this.world.update(
               dt,
@@ -613,6 +631,7 @@ export class GameEngine {
 
     this.callbacks.onHudUpdate({
       gameState: this.stateMachine.getState(),
+      combat: this.combat.getSnapshot(),
       loadingProgress: this.loadingProgress,
       loadingLabel: this.loadingLabel,
       tavernDoorOpen: this.world.isTavernDoorOpen(),
@@ -655,6 +674,7 @@ export class GameEngine {
     this.audio.dispose();
     this.interactions.dispose();
     this.rangerModel.dispose();
+    this.combat.dispose();
     this.world.dispose();
     this.lighting.dispose();
     this.materials.dispose();
