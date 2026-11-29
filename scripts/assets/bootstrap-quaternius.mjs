@@ -49,6 +49,32 @@ export const ASSETS = [
   ['flower_group', 'world', 'public/assets/world/quaternius/nature/Flower_3_Group.glb', 'vegetation/flowers.glb', '71e8eb2d6f2d6c28f349f7452b59429cdae3c301'],
 ];
 
+// Provenance is pinned like models. These texts record the authors' licensing
+// declarations; integrity checks do not magically establish copyright ownership.
+const PROVENANCE = [
+  {
+    mirrorKey: 'world',
+    source: 'public/assets/world/quaternius/licenses/Medieval_Village_MegaKit_Standard_LICENSE.txt',
+    destination: 'licenses/quaternius/medieval-village-standard-LICENSE.txt',
+    sha: '442f8f4af6c1fc6bc21bee6387c14bad0945bf3b',
+    marker: 'CC0 1.0 Universal',
+  },
+  {
+    mirrorKey: 'world',
+    source: 'public/assets/world/quaternius/licenses/Stylized_Nature_MegaKit_Standard_LICENSE.txt',
+    destination: 'licenses/quaternius/stylized-nature-standard-LICENSE.txt',
+    sha: 'd0fefddda140cd5892813f0387bc78bedb72c1',
+    marker: 'CC0 1.0 Universal',
+  },
+  {
+    mirrorKey: 'characters',
+    source: 'ASSETS.md',
+    destination: 'licenses/quaternius/animated-character-source-NOTES.md',
+    sha: '96418d6029a7f134739d165a944c6946eae1d5e5',
+    marker: 'Quaternius Animated Knight Pack',
+  },
+];
+
 function gitBlobSha(data) {
   return createHash('sha1').update(`blob ${data.byteLength}\0`).update(data).digest('hex');
 }
@@ -77,8 +103,9 @@ async function install([id, mirrorKey, source, destination, sha]) {
   if (actual !== sha) {
     throw new Error(`${id}: integrity mismatch; expected Git blob ${sha}, got ${actual}`);
   }
-  if (bytes.toString('ascii', 0, 4) !== 'glTF') {
-    throw new Error(`${id}: expected a self-contained GLB (glTF magic)`);
+  if (bytes.length < 20 || bytes.toString('ascii', 0, 4) !== 'glTF' ||
+      bytes.readUInt32LE(4) !== 2 || bytes.readUInt32LE(8) !== bytes.length) {
+    throw new Error(`${id}: invalid binary glTF 2.0 header/length`);
   }
   const dest = path.join(assetDir, destination);
   await mkdir(path.dirname(dest), { recursive: true });
@@ -87,6 +114,26 @@ async function install([id, mirrorKey, source, destination, sha]) {
   await rename(tmp, dest);
   console.log(`  installed ${id} (${(bytes.length / 1024).toFixed(0)} KB)`);
   return id;
+}
+
+async function verifyLicenseProvenance() {
+  for (const record of PROVENANCE) {
+    const mirror = mirrors[record.mirrorKey];
+    const url = `https://raw.githubusercontent.com/${mirror.repo}/${mirror.commit}/${record.source}`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(90_000) });
+    if (!response.ok) throw new Error(`License provenance download HTTP ${response.status}: ${record.source}`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    if (bytes.length > 20_000 || gitBlobSha(bytes) !== record.sha) {
+      throw new Error(`License provenance integrity failure: ${record.source}`);
+    }
+    if (!bytes.toString('utf8').includes(record.marker)) {
+      throw new Error(`License declaration missing expected marker: ${record.source}`);
+    }
+    const destination = path.join(assetDir, record.destination);
+    await mkdir(path.dirname(destination), { recursive: true });
+    await writeFile(destination, bytes);
+    console.log(`  verified provenance ${record.source}`);
+  }
 }
 
 async function main() {
@@ -101,6 +148,7 @@ async function main() {
   // an asset before its downloaded bytes have passed integrity validation.
   const successful = [];
   try {
+    await verifyLicenseProvenance();
     for (const asset of ASSETS) {
       successful.push(await install(asset));
     }
