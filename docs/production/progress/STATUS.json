@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "in_progress",
-  "phase": "P3",
-  "current_task": "P3-07",
+  "status": "done",
+  "phase": "P4",
+  "current_task": "P4-02",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "62d86a8",
+  "last_commit": "cbf245b",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:53:58.834Z",
-  "next_action": "Integrar P4-02 (t19) e iniciar P4-03 (loop completo Quest+Save)",
+  "updated_at": "2026-11-29T21:55:38.466Z",
+  "next_action": "P4-03 (conectar QuestSystem + SaveSystem ao GameEngine e HUD)",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -292,12 +292,12 @@
       "branch": null
     },
     "P4-02": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "argon",
-      "last_event": "2026-11-29T21:52:59.373Z",
-      "note": "SaveSystem.ts (4ce04c1) integrado (45/45 testes). Delegado P4-02 para t19 em ../eldermere-p2-city: QuestSystem.ts + QuestSystem.test.ts conforme QUESTLINE_SPEC.md.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:55:38.466Z",
+      "note": "P4-02 integrada de agent/p2-city.",
+      "commit": "cbf245b",
+      "evidence": "src/systems/QuestSystem.ts + QuestSystem.test.ts (5 testes: FSM estrita, bloqueio prematuro, idempotencia, morte/respawn, restoreFromSave); lint/test (12 suites, 56/56)/build ok",
       "tests": null,
       "branch": null
     },
@@ -312,5 +312,5 @@
       "branch": null
     }
   },
-  "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: QA da floresta Whisperwood (combate contra Briar Stalker + Esqueleto, loot, safe-zone, performance ANGLE)."
+  "note": "P4-02 integrada de agent/p2-city."
 }
