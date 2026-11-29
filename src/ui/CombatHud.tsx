@@ -24,7 +24,7 @@ function ResourceBar({
 export function CombatHud({ combat }: { combat: CombatHudSnapshot }) {
   return (
     <>
-      <div className="pointer-events-none fixed bottom-5 left-5 hidden w-48 space-y-2 md:block">
+      <div className="pointer-events-none fixed bottom-20 left-5 hidden w-48 space-y-2 md:block">
         <ResourceBar label="Health" current={combat.health} max={combat.maxHealth} color="bg-red-700" />
         <ResourceBar label="Stamina" current={combat.stamina} max={combat.maxStamina} color="bg-amber-600" />
         <div className="text-[10px] text-white/70">LMB / F Attack · RMB / R Block · Q Dodge</div>

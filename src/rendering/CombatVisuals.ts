@@ -3,6 +3,45 @@ import { AssetManager } from '../assets/AssetManager';
 import { fitModelToBounds, repairInvisibleMaskMaterials } from '../assets/ModelPlacement';
 import type { CombatPresentationState } from '../combat/CombatSystem';
 
+const SPARK_COUNT = 24;
+const ENEMY_WINDUP_SEC = 0.48; // CombatSystem windup length
+// shortcut: assumes Skeleton_Attack's impact sits at ~55% of the clip; tune if the swing looks early/late.
+const ENEMY_ATTACK_IMPACT_FRACTION = 0.55;
+
+/** Tints every emissive-capable material under a root for a short hit flash. */
+class EmissiveFlash {
+  private readonly entries: { material: THREE.MeshStandardMaterial; base: THREE.Color }[] = [];
+  private readonly color = new THREE.Color();
+  private remaining = 0;
+  private duration = 1;
+
+  constructor(root: THREE.Object3D) {
+    const seen = new Set<THREE.Material>();
+    root.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      for (const m of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+        const material = m as THREE.MeshStandardMaterial;
+        if (seen.has(material) || !material.emissive) continue;
+        seen.add(material);
+        this.entries.push({ material, base: material.emissive.clone() });
+      }
+    });
+  }
+
+  trigger(hex: number, seconds: number): void {
+    this.color.setHex(hex);
+    this.remaining = this.duration = seconds;
+  }
+
+  update(dt: number): void {
+    if (this.remaining <= 0) return;
+    this.remaining = Math.max(0, this.remaining - dt);
+    const k = this.remaining / this.duration;
+    for (const { material, base } of this.entries) material.emissive.copy(base).lerp(this.color, k);
+  }
+}
+
 /**
  * Owns only the visual representation of an encounter. Game rules never
  * depend on meshes, materials, animation frames, or scene lifecycle.
@@ -19,6 +58,15 @@ export class CombatVisuals {
   private readonly telegraphRing: THREE.Mesh;
   private readonly telegraphMaterial: THREE.MeshBasicMaterial;
   private telegraphTime = 0;
+  private enemyFlash: EmissiveFlash;
+  private heroFlash: EmissiveFlash | null = null;
+  private readonly sparks: THREE.Points;
+  private readonly sparkPositions = new Float32Array(SPARK_COUNT * 3);
+  private readonly sparkVelocities = new Float32Array(SPARK_COUNT * 3);
+  private readonly sparkMaterial: THREE.PointsMaterial;
+  private sparkLife = 0;
+  private attackRemaining = 0;
+  private deathHold = 0;
   private slashTime = 0;
   private mixer: THREE.AnimationMixer | null = null;
   private readonly actions = new Map<string, THREE.AnimationAction>();
@@ -87,7 +135,20 @@ export class CombatVisuals {
     this.telegraphRing.visible = false;
     this.enemyGroup.add(this.telegraphRing);
 
-    scene.add(this.swordSlash, this.enemyGroup);
+    // One draw call: a small pooled burst reused for every impact.
+    const sparkGeometry = new THREE.BufferGeometry();
+    sparkGeometry.setAttribute('position', new THREE.BufferAttribute(this.sparkPositions, 3));
+    this.geometries.push(sparkGeometry);
+    this.sparkMaterial = new THREE.PointsMaterial({
+      size: 0.09, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    this.materials.push(this.sparkMaterial);
+    this.sparks = new THREE.Points(sparkGeometry, this.sparkMaterial);
+    this.sparks.frustumCulled = false;
+    this.sparks.visible = false;
+    this.enemyFlash = new EmissiveFlash(this.proceduralModel);
+
+    scene.add(this.swordSlash, this.enemyGroup, this.sparks);
     this.sync(initialState);
   }
 
@@ -99,11 +160,17 @@ export class CombatVisuals {
     if (!fitModelToBounds(model.root, { targetHeight: 1.8 })) return false;
     this.enemyModel.add(model.root);
     this.proceduralModel.visible = false;
+    this.enemyFlash = new EmissiveFlash(model.root);
 
     if (model.animations.length > 0) {
       this.mixer = new THREE.AnimationMixer(model.root);
       for (const clip of model.animations) {
-        this.actions.set(clip.name, this.mixer.clipAction(clip));
+        const action = this.mixer.clipAction(clip);
+        if (/attack|melee|swing|death|die/i.test(clip.name)) {
+          action.loop = THREE.LoopOnce;
+          action.clampWhenFinished = true;
+        }
+        this.actions.set(clip.name, action);
       }
       this.playAnimation(/idle|stand/i);
     }
@@ -117,24 +184,67 @@ export class CombatVisuals {
     this.swordSlash.rotation.set(0, -facingYaw, 0);
   }
 
+  /** Rebind the hero flash after the hero's meshes change (GLB swap, weapon attach). */
+  setHeroRoot(root: THREE.Object3D): void {
+    this.heroFlash = new EmissiveFlash(root);
+  }
+
+  /** Player blade connected: flash the enemy and burst sparks at its chest. */
+  enemyHit(state: CombatPresentationState): void {
+    this.enemyFlash.trigger(0xb01818, 0.22);
+    this.burstSparks(state.x, state.y + 1.1, state.z, 0xffc070);
+  }
+
+  /** Enemy strike landed on the hero; blocked hits spark without the red flash. */
+  heroHit(position: THREE.Vector3, blocked: boolean): void {
+    if (!blocked) this.heroFlash?.trigger(0xa01010, 0.25);
+    this.burstSparks(position.x, position.y + 1.15, position.z, blocked ? 0xfff0b0 : 0xff5030);
+  }
+
+  private burstSparks(x: number, y: number, z: number, hex: number): void {
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      this.sparkPositions.set([x, y, z], i * 3);
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.5 + Math.random() * 2.5;
+      this.sparkVelocities.set([Math.cos(angle) * speed, 1 + Math.random() * 2.5, Math.sin(angle) * speed], i * 3);
+    }
+    this.sparkMaterial.color.setHex(hex);
+    this.sparkLife = 0.35;
+    this.sparks.visible = true;
+  }
+
+  private updateSparks(dt: number): void {
+    if (this.sparkLife <= 0) return;
+    this.sparkLife = Math.max(0, this.sparkLife - dt);
+    for (let i = 0; i < SPARK_COUNT * 3; i += 3) {
+      this.sparkVelocities[i + 1] -= 9.8 * dt;
+      this.sparkPositions[i] += this.sparkVelocities[i] * dt;
+      this.sparkPositions[i + 1] += this.sparkVelocities[i + 1] * dt;
+      this.sparkPositions[i + 2] += this.sparkVelocities[i + 2] * dt;
+    }
+    (this.sparks.geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
+    this.sparkMaterial.opacity = this.sparkLife / 0.35;
+    this.sparks.visible = this.sparkLife > 0;
+  }
+
   sync(state: CombatPresentationState): void {
     this.enemyGroup.position.set(state.x, state.y, state.z);
     this.enemyGroup.rotation.y = state.yaw;
-    this.enemyGroup.visible = state.alive;
-    this.skullMaterial.emissive.setHex(
-      state.hurt ? 0x8c1515 : state.telegraphing ? 0x884800 : 0x000000,
-    );
+    // Let the clamped death clip finish even if gameplay hides the enemy sooner.
+    this.enemyGroup.visible = state.alive || this.deathHold > 0;
   }
 
-  private playAnimation(pattern: RegExp): void {
-    if (!this.mixer) return;
+  private playAnimation(pattern: RegExp, timeScale = 1): THREE.AnimationAction | null {
+    if (!this.mixer) return null;
     const found = [...this.actions.entries()].find(([name]) => pattern.test(name));
-    if (!found || found[0] === this.activeAnimation) return;
+    if (!found || found[0] === this.activeAnimation) return null;
     const previous = this.actions.get(this.activeAnimation);
     const next = found[1];
+    next.timeScale = timeScale;
     next.reset().fadeIn(0.15).play();
     previous?.fadeOut(0.15);
     this.activeAnimation = found[0];
+    return next;
   }
 
   update(dt: number, state: CombatPresentationState): void {
@@ -143,10 +253,18 @@ export class CombatVisuals {
       state.z - this.previousEnemyZ,
     );
     const moving = state.engaged && distanceMoved > dt * 0.35;
+    this.attackRemaining = Math.max(0, this.attackRemaining - dt);
+    this.deathHold = Math.max(0, this.deathHold - dt);
     if (state.dead) {
-      this.playAnimation(/death|die/i);
-    } else if (state.telegraphing) {
-      this.playAnimation(/attack|melee|swing/i);
+      const death = this.playAnimation(/death|die/i);
+      if (death) this.deathHold = death.getClip().duration + 0.6;
+    } else if (state.telegraphing && this.attackRemaining === 0) {
+      const clip = [...this.actions.values()].find((a) => /attack|melee|swing/i.test(a.getClip().name))?.getClip();
+      const scale = clip ? clip.duration * ENEMY_ATTACK_IMPACT_FRACTION / ENEMY_WINDUP_SEC : 1;
+      const attack = this.playAnimation(/attack|melee|swing/i, scale);
+      if (attack) this.attackRemaining = attack.getClip().duration / scale;
+    } else if (this.attackRemaining > 0) {
+      // Finish the follow-through instead of snapping to idle at the strike.
     } else if (moving) {
       this.playAnimation(/walk|run/i);
     } else {
@@ -162,6 +280,9 @@ export class CombatVisuals {
       this.telegraphMaterial.opacity = 0.55 + 0.35 * Math.sin(this.telegraphTime * 22);
       this.telegraphRing.scale.setScalar(Math.max(0.75, 1.25 - this.telegraphTime * 0.9));
     }
+    this.enemyFlash.update(dt);
+    this.heroFlash?.update(dt);
+    this.updateSparks(dt);
     this.mixer?.update(dt);
     this.slashTime = Math.max(0, this.slashTime - dt);
     if (this.slashTime === 0) this.swordSlash.visible = false;

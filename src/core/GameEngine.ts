@@ -68,6 +68,7 @@ export class GameEngine {
   private world: WorldBuilder;
   private combat: CombatSystem;
   private combatVisuals: CombatVisuals;
+  private lastCombat: ReturnType<CombatSystem['getSnapshot']>;
   private rangerModel: RangerModel;
   private player: PlayerController;
   private thirdPersonCamera: ThirdPersonCamera;
@@ -134,6 +135,7 @@ export class GameEngine {
     this.world = new WorldBuilder(this.scene, this.materials, this.collisions);
     this.combat = new CombatSystem(this.collisions);
     this.combatVisuals = new CombatVisuals(this.scene, this.combat.getPresentationState());
+    this.lastCombat = this.combat.getSnapshot();
 
     // 3. Playable Hooded Ranger & Third-Person Camera
     this.rangerModel = new RangerModel(this.materials);
@@ -314,6 +316,7 @@ export class GameEngine {
         console.warn('[Assets] Hero GLB has no idle/locomotion clips; retaining playable ranger.');
       }
     }
+    this.combatVisuals.setHeroRoot(this.rangerModel.group);
 
     this.loadingProgress = 1;
     this.loadingLabel = 'Ready';
@@ -552,6 +555,7 @@ export class GameEngine {
               combat.playerAction === 'attacking' ? STARTER_WEAPONS.iron_arming_sword.swingDurationSec
                 : combat.playerAction === 'dodging' ? DODGE_DURATION_SEC : undefined,
             );
+            this.emitCombatFeedback(combat);
             this.combatVisuals.update(dt, this.combat.getPresentationState());
             this.materials.update(this.elapsed, this.lighting.getLanternBoost());
             this.world.update(
@@ -596,6 +600,23 @@ export class GameEngine {
       this.frameId = requestAnimationFrame(this.tick);
     }
   };
+
+  /** Turn combat snapshot changes into one-shot sfx/vfx (rules stay in CombatSystem). */
+  private emitCombatFeedback(next: ReturnType<CombatSystem['getSnapshot']>): void {
+    const prev = this.lastCombat;
+    this.lastCombat = next;
+    if (next.enemyHealth < prev.enemyHealth) {
+      this.combatVisuals.enemyHit(this.combat.getPresentationState());
+      this.audio.playCombatSfx('hit');
+    }
+    if (next.enemyState === 'dead' && prev.enemyState !== 'dead') this.audio.playCombatSfx('death');
+    if (next.health < prev.health) {
+      const blocked = prev.playerAction === 'blocking' || next.playerAction === 'guardBroken';
+      this.combatVisuals.heroHit(this.player.position, blocked);
+      this.audio.playCombatSfx(next.health <= 0 ? 'death' : blocked ? 'block' : 'hurt');
+    }
+    if (next.playerAction === 'dodging' && prev.playerAction !== 'dodging') this.audio.playCombatSfx('dodge');
+  }
 
   private pushHudSnapshot(): void {
     // Compute relative compass bearings for every major region landmark

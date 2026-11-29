@@ -228,6 +228,46 @@ export class AudioSystem {
     osc.stop(now + 0.11);
   }
 
+  /** Short synthesized combat cues; one entry per gameplay event. */
+  playCombatSfx(kind: 'hit' | 'block' | 'hurt' | 'dodge' | 'death'): void {
+    if (!this.started || !this.ctx || !this.masterGain || this.muted) return;
+    const cues = {
+      hit: { type: 'square', from: 220, to: 70, amp: 0.1, dur: 0.12, noise: 0.08 },
+      block: { type: 'triangle', from: 1400, to: 900, amp: 0.07, dur: 0.18, noise: 0.05 },
+      hurt: { type: 'sawtooth', from: 160, to: 60, amp: 0.09, dur: 0.16, noise: 0.06 },
+      dodge: { type: 'sine', from: 500, to: 180, amp: 0.0, dur: 0.2, noise: 0.07 },
+      death: { type: 'triangle', from: 180, to: 40, amp: 0.12, dur: 0.6, noise: 0.04 },
+    } as const;
+    const cue = cues[kind];
+    const now = this.ctx.currentTime;
+    if (cue.amp > 0) {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = cue.type;
+      osc.frequency.setValueAtTime(cue.from, now);
+      osc.frequency.exponentialRampToValueAtTime(cue.to, now + cue.dur);
+      gain.gain.setValueAtTime(cue.amp, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + cue.dur);
+      osc.connect(gain).connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + cue.dur + 0.01);
+    }
+    if (this.noiseBuffer) {
+      // Filtered noise burst: impact crunch, or the whoosh of a dodge.
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = kind === 'dodge' ? 'bandpass' : 'highpass';
+      filter.frequency.value = kind === 'dodge' ? 900 : 1800;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(cue.noise, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + cue.dur);
+      src.connect(filter).connect(gain).connect(this.masterGain);
+      src.start(now, Math.random() * 0.5);
+      src.stop(now + cue.dur + 0.01);
+    }
+  }
+
   playInspectChime(): void {
     if (!this.started || !this.ctx || !this.masterGain || this.muted) return;
     const now = this.ctx.currentTime;
