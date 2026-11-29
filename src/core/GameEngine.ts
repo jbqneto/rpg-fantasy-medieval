@@ -301,6 +301,9 @@ export class GameEngine {
       );
     }
 
+    // Upgrade village cottage visuals when a licensed GLB house pack is installed.
+    this.world.installExternalBuildingAssets(this.assets);
+
     // Upgrade hero character automatically if user installed a KayKit/glTF hero pack
     const externalHero = this.assets.instantiateModel('adventurer_hero');
     if (externalHero) {
