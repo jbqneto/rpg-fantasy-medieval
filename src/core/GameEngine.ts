@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
-import { CombatSystem, CombatHudSnapshot } from '../combat/CombatSystem';
+import { CombatSystem } from '../combat/CombatSystem';
 import { CombatVisuals } from '../rendering/CombatVisuals';
 import {
   CAMERA_CONFIG,
@@ -12,6 +12,7 @@ import {
   STORAGE_KEYS,
 } from '../config/constants';
 import { InteractableDefinition, REGIONS, RegionDefinition } from '../config/worldData';
+import type { CompassLandmarkMarker, HudSnapshot } from '../ui/HudTypes';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { PlayerController } from '../player/PlayerController';
 import { RangerModel } from '../player/RangerModel';
@@ -23,38 +24,8 @@ import { WorldBuilder } from '../world/WorldBuilder';
 import { CollisionSystem } from './CollisionSystem';
 import { GameplayExtensionRegistry, WorldEventBus } from './EventBus';
 import { FixedStepAccumulator } from './GameLoop';
-import { GameState, GameStateMachine } from './GameStateMachine';
+import { GameStateMachine } from './GameStateMachine';
 import { InputManager } from './InputManager';
-
-export interface CompassLandmarkMarker {
-  id: string;
-  name: string;
-  icon: RegionDefinition['icon'];
-  relativeAngle: number; // radians, 0 = dead ahead, positive = right
-  distance: number;
-}
-
-export interface HudSnapshot {
-  gameState: GameState;
-  combat: CombatHudSnapshot;
-  loadingProgress: number;
-  loadingLabel: string;
-  tavernDoorOpen: boolean;
-  currentRegionName: string;
-  currentRegionSubtitle: string;
-  bannerRegion: RegionDefinition | null;
-  focusedInteractable: InteractableDefinition | null;
-  activeLore: InteractableDefinition | null;
-  cameraYaw: number;
-  landmarks: CompassLandmarkMarker[];
-  pointerLocked: boolean;
-  audioMuted: boolean;
-  quality: QualityPresetId;
-  lighting: LightingPresetId;
-  sensitivity: number;
-  collisionFlash: number;
-  webglLost: boolean;
-}
 
 export interface GameEngineCallbacks {
   onHudUpdate: (snapshot: HudSnapshot) => void;
