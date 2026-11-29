@@ -278,6 +278,10 @@ export class RangerModel {
    * Seamlessly upgrades the visual rig to an external GLB character (e.g. KayKit Adventurers)
    * while preserving the exact same AnimationMixer state machine contract.
    */
+  triggerAttackAnimation(): boolean {
+    return this.animator.triggerAttack();
+  }
+
   attachExternalModel(root: THREE.Object3D, externalClips: THREE.AnimationClip[]): void {
     this.externalMount.clear();
     this.externalMount.add(root);
