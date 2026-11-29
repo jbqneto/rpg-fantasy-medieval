@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
+import { fitModelToBounds } from '../assets/ModelPlacement';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { QualityPreset, WORLD_CONFIG } from '../config/constants';
 import {
@@ -909,15 +910,10 @@ export class EnvironmentProps {
         const source = assets.instantiateModel(tree.id);
         if (!source) break;
         const root = source.root;
-        root.updateMatrixWorld(true);
-        const bounds = new THREE.Box3().setFromObject(root);
-        const size = bounds.getSize(new THREE.Vector3());
-        if (!Number.isFinite(size.y) || size.y < 0.01) break;
-
         const loc = tree.locations[index];
-        root.scale.multiplyScalar((tree.targetHeight * loc.scale) / size.y);
-        root.updateMatrixWorld(true);
-        root.position.y -= new THREE.Box3().setFromObject(root).min.y;
+        if (!fitModelToBounds(root, { targetHeight: tree.targetHeight * loc.scale })) {
+          break;
+        }
 
         const holder = new THREE.Group();
         holder.name = `External_${tree.id}_${index}`;
