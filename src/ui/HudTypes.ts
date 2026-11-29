@@ -3,6 +3,7 @@ import type { DialogueChoiceKind } from '../config/dialogues';
 import type { LightingPresetId, QualityPresetId } from '../config/constants';
 import type { InteractableDefinition, RegionDefinition } from '../config/worldData';
 import type { GameState } from '../core/GameStateMachine';
+import type { QuestStateSnapshot } from '../systems/QuestSystem';
 
 export interface CompassLandmarkMarker {
   id: string;
@@ -43,4 +44,5 @@ export interface HudSnapshot {
   collisionFlash: number;
   webglLost: boolean;
   saveNotice?: string | null;
+  quest?: QuestStateSnapshot | null;
 }
