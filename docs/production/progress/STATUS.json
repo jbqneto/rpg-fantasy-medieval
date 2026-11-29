@@ -3,13 +3,13 @@
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "in_progress",
   "phase": "P2",
-  "current_task": "P2-02",
+  "current_task": "P2-03",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "ef82e33",
+  "last_commit": "b264f0b",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:15:14.655Z",
-  "next_action": "P2-03",
+  "updated_at": "2026-11-29T21:20:02.245Z",
+  "next_action": "P2-04 / P2-07",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -122,15 +122,25 @@
       "branch": null
     },
     "P2-02": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:20:02.191Z",
+      "note": "P2-02 integrada.",
+      "commit": "b264f0b",
+      "evidence": "CottagePrefab.ts + WorldBuilder.ts integrados; 3 tipologias (transverse_hall, gable_front, artisan_chimney), empenas fechadas, plinth e corner posts; lint/test (33/33)/build ok + QA GPU ANGLE AMD Radeon",
+      "tests": null,
+      "branch": null
+    },
+    "P2-03": {
       "status": "in_progress",
       "agent": "argon",
-      "last_event": "2026-11-29T21:15:14.655Z",
-      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: corrigir telhados abertos/frestas em CottagePrefab.ts e criar 3 tipologias preservando colliders.",
+      "last_event": "2026-11-29T21:20:02.245Z",
+      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: distribuir 14 edificios + 4 bancas de mercado conforme OAKHAVEN_LAYOUT.md preservando taverna e ferraria.",
       "commit": null,
       "evidence": null,
       "tests": null,
       "branch": null
     }
   },
-  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: corrigir telhados abertos/frestas em CottagePrefab.ts e criar 3 tipologias preservando colliders."
+  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: distribuir 14 edificios + 4 bancas de mercado conforme OAKHAVEN_LAYOUT.md preservando taverna e ferraria."
 }
