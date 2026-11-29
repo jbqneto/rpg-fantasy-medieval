@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P1",
-  "current_task": "P1-02",
+  "current_task": "P1-05",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "14bf3cb",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:26:22.738Z",
-  "next_action": "P1-05 e P1-06",
+  "updated_at": "2026-11-29T21:26:39.294Z",
+  "next_action": "P1-06 (duelo 3 vitorias + 3 derrotas no Chrome WebGL)",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -160,7 +160,17 @@
       "evidence": null,
       "tests": null,
       "branch": null
+    },
+    "P1-05": {
+      "status": "in_progress",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:26:39.294Z",
+      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: hit-flash no GLB do esqueleto, particulas/audio de contato, transicoes de ataque/morte e ajuste de CombatHud.tsx (bottom-20).",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "P1-02 integrada."
+  "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: hit-flash no GLB do esqueleto, particulas/audio de contato, transicoes de ataque/morte e ajuste de CombatHud.tsx (bottom-20)."
 }
