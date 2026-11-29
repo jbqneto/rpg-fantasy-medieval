@@ -2,14 +2,14 @@
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "done",
-  "phase": "P1",
-  "current_task": "P1-06",
+  "phase": "P3",
+  "current_task": "P3-02",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "b745636",
+  "last_commit": "8fc8b01",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:38:34.416Z",
-  "next_action": "P2-06 (t16) e P3-01/P3-02 (t19)",
+  "updated_at": "2026-11-29T21:45:37.302Z",
+  "next_action": "P3-03/P3-04",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -212,25 +212,25 @@
       "branch": null
     },
     "P3-01": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "argon",
-      "last_event": "2026-11-29T21:38:14.526Z",
-      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: trilha de Whisperwood + 2-3 clareiras + linha de visao ate Mossgate preservando ROAD_SPLINES.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:45:37.251Z",
+      "note": "P3-01 integrada de agent/p2-city.",
+      "commit": "8fc8b01",
+      "evidence": "3 clareiras WHISPERWOOD_CLEARINGS + visibilidade ate Mossgate + WalkableDeck mossgate_sanctuary_slab (6.839m); walk-test continuo bridge->hollowdeep blocked=false",
       "tests": null,
       "branch": null
     },
     "P3-02": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "argon",
-      "last_event": "2026-11-29T21:38:14.580Z",
-      "note": "Delegado junto com P3-01 para t19: conectar pine_tree_alt/oak_tree_alt, cogumelos, troncos caidos e instancing/LOD.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-29T21:45:37.302Z",
+      "note": "P3-02 integrada.",
+      "commit": "8fc8b01",
+      "evidence": "28 arvores GLB (pine/oak + alt), 132 cogumelos e 12 fragmentos em InstancedMesh; 60.0 FPS medio (755-945 DC) no Chrome ANGLE AMD Radeon; lint/test (38/38)/build ok",
       "tests": null,
       "branch": null
     }
   },
-  "note": "Gate P1 fechado!"
+  "note": "P3-02 integrada."
 }
