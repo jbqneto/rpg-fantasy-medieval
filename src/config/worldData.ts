@@ -25,6 +25,8 @@ export interface RoadSplineDefinition {
   points: [number, number][]; // [x, z]
 }
 
+export type BuildingTypology = 'transverse_hall' | 'gable_front' | 'artisan_chimney';
+
 export interface BuildingPlacement {
   id: string;
   kind: 'tavern' | 'blacksmith' | 'cottage_slate' | 'cottage_thatch' | 'market_stall';
@@ -33,6 +35,7 @@ export interface BuildingPlacement {
   rotationY: number;
   scale?: number;
   awningColor?: number;
+  typology?: BuildingTypology;
 }
 
 export interface InteractableDefinition {
@@ -245,6 +248,7 @@ export const ROAD_SPLINES: RoadSplineDefinition[] = [
 ];
 
 export const VILLAGE_BUILDINGS: BuildingPlacement[] = [
+  // 1. Central Square & Primary Interactive Anchors
   {
     id: 'hearth_and_stag_tavern',
     kind: 'tavern',
@@ -259,19 +263,22 @@ export const VILLAGE_BUILDINGS: BuildingPlacement[] = [
     z: 14,
     rotationY: Math.PI * 0.92,
   },
+  // 2. Via 1 — Overlook Approach & South Entry (includes 2nd Accessible Interior volume at (-31.5, 36.0))
   {
-    id: 'cottage_north_west',
+    id: 'warden_barracks_interior',
     kind: 'cottage_slate',
-    x: -54,
-    z: 9,
-    rotationY: Math.PI * 0.32,
+    x: -33.5,
+    z: 36,
+    rotationY: 0.92,
+    typology: 'transverse_hall',
   },
   {
-    id: 'cottage_north',
-    kind: 'cottage_thatch',
-    x: -36,
-    z: 2,
-    rotationY: Math.PI * 0.08,
+    id: 'watch_gatehouse_south',
+    kind: 'cottage_slate',
+    x: -13,
+    z: 45,
+    rotationY: -2.05,
+    typology: 'gable_front',
   },
   {
     id: 'cottage_south_west',
@@ -279,6 +286,73 @@ export const VILLAGE_BUILDINGS: BuildingPlacement[] = [
     x: -50,
     z: 38,
     rotationY: Math.PI * 0.65,
+    typology: 'artisan_chimney',
+  },
+  {
+    id: 'weaver_cottage_south',
+    kind: 'cottage_slate',
+    x: -57.5,
+    z: 29.5,
+    rotationY: 1.7,
+    typology: 'gable_front',
+  },
+  // 3. Via 3 — West Artisan Quarter & North Lane toward Sunken Watch
+  {
+    id: 'carpenter_cottage_west',
+    kind: 'cottage_thatch',
+    x: -56.5,
+    z: 18,
+    rotationY: 1.45,
+    typology: 'artisan_chimney',
+  },
+  {
+    id: 'cottage_north_west',
+    kind: 'cottage_slate',
+    x: -54,
+    z: 9,
+    rotationY: Math.PI * 0.32,
+    typology: 'transverse_hall',
+  },
+  {
+    id: 'chandler_cottage_north',
+    kind: 'cottage_thatch',
+    x: -46.5,
+    z: 2.5,
+    rotationY: 0.78,
+    typology: 'artisan_chimney',
+  },
+  {
+    id: 'cottage_north',
+    kind: 'cottage_thatch',
+    x: -34,
+    z: 2,
+    rotationY: Math.PI * 0.08,
+    typology: 'gable_front',
+  },
+  {
+    id: 'baker_cottage_north',
+    kind: 'cottage_slate',
+    x: -26,
+    z: 5.5,
+    rotationY: -0.35,
+    typology: 'transverse_hall',
+  },
+  // 4. Via 2 — East-West High Street & Bridge Approach
+  {
+    id: 'cooper_workshop_east',
+    kind: 'cottage_thatch',
+    x: -11,
+    z: 16.5,
+    rotationY: 2.95,
+    typology: 'artisan_chimney',
+  },
+  {
+    id: 'apothecary_cottage_east',
+    kind: 'cottage_thatch',
+    x: -17.5,
+    z: 30,
+    rotationY: -2.65,
+    typology: 'gable_front',
   },
   {
     id: 'cottage_south_east',
@@ -286,7 +360,9 @@ export const VILLAGE_BUILDINGS: BuildingPlacement[] = [
     x: -14,
     z: 36,
     rotationY: -Math.PI * 0.72,
+    typology: 'transverse_hall',
   },
+  // 5. Oakhaven Central Square Market Stalls (4 stalls)
   {
     id: 'market_stall_1',
     kind: 'market_stall',
@@ -298,8 +374,8 @@ export const VILLAGE_BUILDINGS: BuildingPlacement[] = [
   {
     id: 'market_stall_2',
     kind: 'market_stall',
-    x: -26,
-    z: 29,
+    x: -24.5,
+    z: 27,
     rotationY: -2.65,
     awningColor: 0x2f5f78,
   },
@@ -311,13 +387,21 @@ export const VILLAGE_BUILDINGS: BuildingPlacement[] = [
     rotationY: 2.3,
     awningColor: 0xb58632,
   },
+  {
+    id: 'market_stall_4',
+    kind: 'market_stall',
+    x: -40.5,
+    z: 13.5,
+    rotationY: 0.55,
+    awningColor: 0x3b6e4c,
+  },
 ];
 
 export const VILLAGE_FENCES: FenceSegment[] = [
   { x1: -62, z1: 18, x2: -59, z2: 34 },
   { x1: -56, z1: 45, x2: -40, z2: 45 },
-  { x1: -48, z1: -3, x2: -30, z2: -5 },
-  { x1: -11, z1: 12, x2: -5, z2: 19 },
+  { x1: -53, z1: -3, x2: -44, z2: -4 },
+  { x1: -8.5, z1: 12, x2: -4.5, z2: 19 },
   { x1: -10, z1: 32, x2: -4, z2: 40 },
 ];
 
@@ -463,10 +547,10 @@ export const INTERACTABLES: InteractableDefinition[] = [
   },
 ];
 
-// Reserved anchor points for future NPCs, quest givers & mounts (no active NPCs in this phase)
+// Reserved anchor points for NPCs, quest givers & mounts (3 Oakhaven city NPCs + 1 Mossgate Ruins anchor)
 export const FUTURE_NPC_ANCHORS: FutureNpcAnchor[] = [
   { id: 'npc_innkeeper', role: 'innkeeper', x: -40.5, z: 22.8, facingY: 1.4, regionId: 'oakhaven' },
   { id: 'npc_smith', role: 'blacksmith', x: -19.2, z: 17.5, facingY: 3.0, regionId: 'oakhaven' },
-  { id: 'npc_warden', role: 'warden', x: 3.4, z: -76.5, facingY: 0.1, regionId: 'highspire_keep' },
+  { id: 'npc_warden', role: 'warden', x: -28.2, z: 33.8, facingY: 0.85, regionId: 'oakhaven' },
   { id: 'npc_scholar', role: 'scholar', x: 67.5, z: 18.2, facingY: -1.1, regionId: 'mossgate_ruins' },
 ];

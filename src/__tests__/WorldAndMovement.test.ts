@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ASSET_MANIFEST, validateAssetManifest } from '../assets/AssetManifest';
 import { PLAYER_CONFIG, WORLD_CONFIG } from '../config/constants';
-import { INTERACTABLES, REGIONS } from '../config/worldData';
+import { FUTURE_NPC_ANCHORS, INTERACTABLES, REGIONS, VILLAGE_BUILDINGS } from '../config/worldData';
 import {
   computeCameraRelativeMove,
   computeNextAnimState,
@@ -32,6 +32,14 @@ describe('World, Asset Manifest & Movement Invariants', () => {
     const tavernDoor = INTERACTABLES.find((item) => item.id === 'tavern_door');
     expect(tavernDoor).toBeDefined();
     expect(tavernDoor?.action).toBe('toggle_door');
+
+    // Oakhaven expanded layout: 14 buildings + 4 market stalls = 18 placements, preserving Tavern, Blacksmith, and 3 city NPC anchors
+    expect(VILLAGE_BUILDINGS).toHaveLength(18);
+    expect(VILLAGE_BUILDINGS.filter((b) => b.kind === 'market_stall')).toHaveLength(4);
+    expect(VILLAGE_BUILDINGS.some((b) => b.id === 'hearth_and_stag_tavern' && b.x === -46 && b.z === 25)).toBe(true);
+    expect(VILLAGE_BUILDINGS.some((b) => b.id === 'ironoak_blacksmith' && b.x === -20 && b.z === 14)).toBe(true);
+    expect(VILLAGE_BUILDINGS.some((b) => b.id === 'warden_barracks_interior' && b.x === -33.5 && b.z === 36)).toBe(true);
+    expect(FUTURE_NPC_ANCHORS.filter((n) => n.regionId === 'oakhaven')).toHaveLength(3);
   });
 
   it('computes normalized camera-relative movement and shortest angle wraps', () => {

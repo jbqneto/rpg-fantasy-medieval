@@ -101,7 +101,7 @@ export class WorldBuilder {
 
       const width = def.kind === 'cottage_slate' ? 7.4 : 6.6;
       const depth = def.kind === 'cottage_slate' ? 5.8 : 5.4;
-      const typology = typologies[cottageIndex % typologies.length];
+      const typology = def.typology ?? typologies[cottageIndex % typologies.length];
       cottageIndex++;
 
       const model = createQuaterniusCottage(assets, {
