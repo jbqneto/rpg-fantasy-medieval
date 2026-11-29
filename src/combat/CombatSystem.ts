@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
+import { fitModelToBounds } from '../assets/ModelPlacement';
 import { CollisionResolution, CollisionSystem } from '../core/CollisionSystem';
 import { getTerrainHeight } from '../world/Terrain';
 import { computeDerivedStats, resolveDamage, STARTER_WEAPONS } from './CombatContracts';
@@ -122,12 +123,7 @@ export class CombatSystem {
     const instance = assets.instantiateModel('skeleton_warrior_future');
     if (!instance) return false;
     const root = instance.root;
-    const dimensions = new THREE.Box3().setFromObject(root).getSize(new THREE.Vector3());
-    if (dimensions.y < 0.01 || !Number.isFinite(dimensions.y)) return false;
-    const factor = 1.8 / dimensions.y;
-    root.scale.multiplyScalar(factor);
-    const bounds = new THREE.Box3().setFromObject(root);
-    root.position.y -= bounds.min.y;
+    if (!fitModelToBounds(root, { targetHeight: 1.8 })) return false;
     this.visualRoot.add(root);
     this.primitiveModel.visible = false;
     return true;
