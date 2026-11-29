@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
 import { CombatSystem, CombatHudSnapshot } from '../combat/CombatSystem';
+import { CombatVisuals } from '../rendering/CombatVisuals';
 import {
   CAMERA_CONFIG,
   INTERACTION_CONFIG,
@@ -128,6 +129,7 @@ export class GameEngine {
   private lighting: LightingSystem;
   private world: WorldBuilder;
   private combat: CombatSystem;
+  private combatVisuals: CombatVisuals;
   private rangerModel: RangerModel;
   private player: PlayerController;
   private thirdPersonCamera: ThirdPersonCamera;
@@ -191,7 +193,8 @@ export class GameEngine {
     this.materials = new MaterialLibrary(maxAniso, this.isSoftwareGl);
     this.lighting = new LightingSystem(this.scene, this.renderer, this.lightingId, this.isSoftwareGl);
     this.world = new WorldBuilder(this.scene, this.materials, this.collisions);
-    this.combat = new CombatSystem(this.scene, this.collisions);
+    this.combat = new CombatSystem(this.collisions);
+    this.combatVisuals = new CombatVisuals(this.scene, this.combat.getPresentationState());
 
     // 3. Playable Hooded Ranger & Third-Person Camera
     this.rangerModel = new RangerModel(this.materials);
@@ -208,6 +211,7 @@ export class GameEngine {
       onInteract: () => this.handleInteractPress(),
       onAttack: () => {
         if (this.stateMachine.isPlaying() && this.combat.attack(this.player.position, this.player.facingYaw)) {
+          this.combatVisuals.showSwordSlash(this.player.position, this.player.facingYaw);
           this.pushHudSnapshot();
         }
       },
@@ -319,7 +323,7 @@ export class GameEngine {
     // Upgrade village cottage visuals when a licensed GLB house pack is installed.
     this.world.installExternalBuildingAssets(this.assets);
     this.world.props.installExternalTrees(this.assets);
-    this.combat.installEnemyModel(this.assets);
+    this.combatVisuals.installEnemyModel(this.assets);
 
     // Upgrade hero character automatically if user installed a KayKit/glTF hero pack
     const externalHero = this.assets.instantiateModel('adventurer_hero');
@@ -565,7 +569,7 @@ export class GameEngine {
           if (!isPaused) {
             this.elapsed += dt;
             this.player.updateVisuals(dt);
-            this.combat.renderUpdate(dt);
+            this.combatVisuals.update(dt, this.combat.getPresentationState());
             this.materials.update(this.elapsed, this.lighting.getLanternBoost());
             this.world.update(
               dt,
@@ -679,7 +683,7 @@ export class GameEngine {
     this.audio.dispose();
     this.interactions.dispose();
     this.rangerModel.dispose();
-    this.combat.dispose();
+    this.combatVisuals.dispose();
     this.world.dispose();
     this.lighting.dispose();
     this.materials.dispose();
