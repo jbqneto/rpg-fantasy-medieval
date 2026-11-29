@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
+  "status": "in_progress",
   "phase": "P4",
-  "current_task": "P4-01",
+  "current_task": "P4-04",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "5282b32",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:49:59.822Z",
-  "next_action": "Integrar P3-03..P3-06 (t16) e iniciar P3-07 + P4-02/P4-04",
+  "updated_at": "2026-11-29T21:50:19.592Z",
+  "next_action": "Integrar P3-03..P3-06 (t16) e iniciar P4-02/P4-03",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -280,7 +280,17 @@
       "evidence": "docs/production/QUESTLINE_SPEC.md (q_mossgate_patrol FSM, eventos, idempotencia, eldermere_save_v1) + LandmarkBuilders.ts (14 segmentos por parapeito da ponte, sonda P0-05 #5 ok); lint/test (39/39)/build ok",
       "tests": null,
       "branch": null
+    },
+    "P4-04": {
+      "status": "in_progress",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:50:19.592Z",
+      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: modulo SaveSystem.ts (eldermere_save_v1, validacao/migracao/fallback seguro) + SaveSystem.test.ts.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "P4-01 e fix P0-05 #5 integrados de agent/p2-city."
+  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: modulo SaveSystem.ts (eldermere_save_v1, validacao/migracao/fallback seguro) + SaveSystem.test.ts."
 }
