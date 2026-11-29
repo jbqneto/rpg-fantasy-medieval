@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
-  "phase": "P2",
-  "current_task": "P2-07",
+  "status": "in_progress",
+  "phase": "P1",
+  "current_task": "P1-06",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "abdfb26",
+  "last_commit": "9b44afb",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:31:34.978Z",
-  "next_action": "P2-05/P2-06 e P2-08",
+  "updated_at": "2026-11-29T21:32:00.667Z",
+  "next_action": "Fechar gate P1 e iniciar P2-05/P2-06",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -162,15 +162,25 @@
       "branch": null
     },
     "P1-05": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-29T21:26:39.294Z",
-      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: hit-flash no GLB do esqueleto, particulas/audio de contato, transicoes de ataque/morte e ajuste de CombatHud.tsx (bottom-20).",
+      "last_event": "2026-11-29T21:32:00.619Z",
+      "note": "P1-05 integrada de agent/p1-combat.",
+      "commit": "9b44afb",
+      "evidence": "EmissiveFlash GLB + 24-point Sparks + AudioSystem.playCombatSfx + CombatHud bottom-20; lint/test (34/34)/build ok; screenshot t16-p1-05-hud-1280x720.png",
+      "tests": null,
+      "branch": null
+    },
+    "P1-06": {
+      "status": "in_progress",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:32:00.667Z",
+      "note": "Executando gate P1-06: 3 vitorias + 3 mortes/respawns no Chrome WebGL.",
       "commit": null,
       "evidence": null,
       "tests": null,
       "branch": null
     }
   },
-  "note": "P2-07 integrada."
+  "note": "Executando gate P1-06: 3 vitorias + 3 mortes/respawns no Chrome WebGL."
 }
