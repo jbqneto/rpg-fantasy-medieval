@@ -21,11 +21,13 @@ import {
 import { EnvironmentProps } from './EnvironmentProps';
 import { createTerrainMesh } from './Terrain';
 import { WaterSystem } from './WaterSystem';
+import { WorldDressing } from './WorldDressing';
 
 export class WorldBuilder {
   readonly root = new THREE.Group();
   readonly water: WaterSystem;
   readonly props: EnvironmentProps;
+  readonly dressing: WorldDressing;
   readonly decorations: WorldDecorations;
 
   private terrainMesh: THREE.Mesh;
@@ -75,6 +77,7 @@ export class WorldBuilder {
     // 5. Instanced Vegetation & Environmental Storytelling Props
     this.props = new EnvironmentProps(materials, collisions);
     this.root.add(this.props.group);
+    this.dressing = new WorldDressing(this.root);
     this.decorations = new WorldDecorations(collisions);
     this.root.add(this.decorations.group);
 
@@ -123,6 +126,11 @@ export class WorldBuilder {
     return replaced;
   }
 
+  /** Optional scenery only; does not change gameplay collision footprints. */
+  installExternalDressing(assets: AssetManager): number {
+    return this.dressing.install(assets);
+  }
+
   toggleTavernDoor(): boolean {
     if (!this.tavernDoor) return false;
     this.tavernDoor.isOpen = !this.tavernDoor.isOpen;
@@ -166,6 +174,7 @@ export class WorldBuilder {
     this.archGeometries.length = 0;
     this.water.dispose();
     this.props.dispose();
+    this.dressing.dispose();
     this.decorations.dispose();
   }
 }
