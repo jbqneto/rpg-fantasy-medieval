@@ -2,6 +2,8 @@ import { CAMERA_CONFIG } from '../config/constants';
 
 export interface InputCallbacks {
   onInteract?: () => void;
+  onAttack?: () => void;
+  onDodge?: () => void;
   onToggleHud?: () => void;
   onToggleAudio?: () => void;
   onEscape?: () => void;
@@ -24,6 +26,7 @@ export class InputManager {
   private callbacks: InputCallbacks;
   private keys = new Set<string>();
   private jumpQueued = false;
+  private rightMouseBlocking = false;
   private lookDeltaX = 0;
   private lookDeltaY = 0;
   private wheelDelta = 0;
@@ -61,6 +64,7 @@ export class InputManager {
     if (blocked) {
       this.keys.clear();
       this.jumpQueued = false;
+      this.rightMouseBlocking = false;
       this.virtualMoveX = 0;
       this.virtualMoveZ = 0;
       this.activePointers.clear();
@@ -137,6 +141,10 @@ export class InputManager {
     return this.virtualSprinting || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
   }
 
+  isBlocking(): boolean {
+    return !this.movementBlocked && (this.rightMouseBlocking || this.keys.has('KeyR'));
+  }
+
   consumeJump(): boolean {
     if (this.movementBlocked) {
       this.jumpQueued = false;
@@ -178,7 +186,11 @@ export class InputManager {
     }
 
     if (!e.repeat) {
-      if (e.code === 'KeyE') {
+      if (e.code === 'KeyF') {
+        if (!this.movementBlocked) this.callbacks.onAttack?.();
+      } else if (e.code === 'KeyQ') {
+        if (!this.movementBlocked) this.callbacks.onDodge?.();
+      } else if (e.code === 'KeyE') {
         this.callbacks.onInteract?.();
       } else if (e.code === 'KeyH') {
         this.callbacks.onToggleHud?.();
@@ -198,6 +210,7 @@ export class InputManager {
 
   private onBlur = (): void => {
     this.keys.clear();
+    this.rightMouseBlocking = false;
     this.virtualMoveX = 0;
     this.virtualMoveZ = 0;
     this.activePointers.clear();
@@ -207,6 +220,10 @@ export class InputManager {
   private onPointerDown = (e: PointerEvent): void => {
     if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
     this.callbacks.onUserGesture?.();
+    if (!this.movementBlocked && e.pointerType === 'mouse') {
+      if (e.button === 2) this.rightMouseBlocking = true;
+      if (e.button === 0 && this.pointerLocked) this.callbacks.onAttack?.();
+    }
 
     this.activePointers.set(e.pointerId, {
       id: e.pointerId,
@@ -274,6 +291,7 @@ export class InputManager {
   };
 
   private onPointerUp = (e: PointerEvent): void => {
+    if (e.pointerType === 'mouse' && e.button === 2) this.rightMouseBlocking = false;
     const tracked = this.activePointers.get(e.pointerId);
     if (
       tracked &&
@@ -295,6 +313,7 @@ export class InputManager {
   };
 
   private onPointerCancel = (e: PointerEvent): void => {
+    if (e.pointerType === 'mouse' && e.button === 2) this.rightMouseBlocking = false;
     this.activePointers.delete(e.pointerId);
     if (this.activePointers.size < 2) {
       this.lastPinchDistance = null;

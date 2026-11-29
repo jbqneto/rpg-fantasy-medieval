@@ -1,15 +1,18 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
+import { CombatSystem } from '../combat/CombatSystem';
+import { CombatVisuals } from '../rendering/CombatVisuals';
 import {
   CAMERA_CONFIG,
   INTERACTION_CONFIG,
   LightingPresetId,
   QUALITY_PRESETS,
   QualityPresetId,
-  STORAGE_KEYS,
 } from '../config/constants';
 import { InteractableDefinition, REGIONS, RegionDefinition } from '../config/worldData';
+import { clampSensitivity, loadGamePreferences, saveGamePreference } from '../config/gamePreferences';
+import type { CompassLandmarkMarker, HudSnapshot } from '../ui/HudTypes';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { PlayerController } from '../player/PlayerController';
 import { RangerModel } from '../player/RangerModel';
@@ -21,37 +24,8 @@ import { WorldBuilder } from '../world/WorldBuilder';
 import { CollisionSystem } from './CollisionSystem';
 import { GameplayExtensionRegistry, WorldEventBus } from './EventBus';
 import { FixedStepAccumulator } from './GameLoop';
-import { GameState, GameStateMachine } from './GameStateMachine';
+import { GameStateMachine } from './GameStateMachine';
 import { InputManager } from './InputManager';
-
-export interface CompassLandmarkMarker {
-  id: string;
-  name: string;
-  icon: RegionDefinition['icon'];
-  relativeAngle: number; // radians, 0 = dead ahead, positive = right
-  distance: number;
-}
-
-export interface HudSnapshot {
-  gameState: GameState;
-  loadingProgress: number;
-  loadingLabel: string;
-  tavernDoorOpen: boolean;
-  currentRegionName: string;
-  currentRegionSubtitle: string;
-  bannerRegion: RegionDefinition | null;
-  focusedInteractable: InteractableDefinition | null;
-  activeLore: InteractableDefinition | null;
-  cameraYaw: number;
-  landmarks: CompassLandmarkMarker[];
-  pointerLocked: boolean;
-  audioMuted: boolean;
-  quality: QualityPresetId;
-  lighting: LightingPresetId;
-  sensitivity: number;
-  collisionFlash: number;
-  webglLost: boolean;
-}
 
 export interface GameEngineCallbacks {
   onHudUpdate: (snapshot: HudSnapshot) => void;
@@ -73,41 +47,6 @@ function detectSoftwareWebGL(): boolean {
   }
 }
 
-function readStoredQuality(): QualityPresetId {
-  try {
-    const v = localStorage.getItem(STORAGE_KEYS.QUALITY);
-    if (v === 'low' || v === 'medium' || v === 'high') return v;
-  } catch {
-    // ignore storage errors
-  }
-  return 'medium';
-}
-
-function readStoredLighting(): LightingPresetId {
-  try {
-    const v = localStorage.getItem(STORAGE_KEYS.LIGHTING);
-    if (v === 'golden' || v === 'mist' || v === 'dusk') return v;
-  } catch {
-    // ignore
-  }
-  return 'golden';
-}
-
-function readStoredSensitivity(): number {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.SENSITIVITY);
-    if (raw) {
-      const n = Number(raw);
-      if (!Number.isNaN(n)) {
-        return THREE.MathUtils.clamp(n, CAMERA_CONFIG.MIN_SENSITIVITY, CAMERA_CONFIG.MAX_SENSITIVITY);
-      }
-    }
-  } catch {
-    // ignore
-  }
-  return CAMERA_CONFIG.DEFAULT_SENSITIVITY;
-}
-
 export class GameEngine {
   readonly events = new WorldEventBus();
   readonly extensions = new GameplayExtensionRegistry();
@@ -125,6 +64,8 @@ export class GameEngine {
   private materials: MaterialLibrary;
   private lighting: LightingSystem;
   private world: WorldBuilder;
+  private combat: CombatSystem;
+  private combatVisuals: CombatVisuals;
   private rangerModel: RangerModel;
   private player: PlayerController;
   private thirdPersonCamera: ThirdPersonCamera;
@@ -154,9 +95,10 @@ export class GameEngine {
     this.callbacks = callbacks;
     this.isSoftwareGl = detectSoftwareWebGL();
 
-    this.qualityId = readStoredQuality();
-    this.lightingId = readStoredLighting();
-    const initialSensitivity = readStoredSensitivity();
+    const preferences = loadGamePreferences();
+    this.qualityId = preferences.quality;
+    this.lightingId = preferences.lighting;
+    const initialSensitivity = preferences.sensitivity;
 
     // 1. Renderer setup with modern color pipeline & software WebGL guard
     this.renderer = new THREE.WebGLRenderer({
@@ -188,6 +130,8 @@ export class GameEngine {
     this.materials = new MaterialLibrary(maxAniso, this.isSoftwareGl);
     this.lighting = new LightingSystem(this.scene, this.renderer, this.lightingId, this.isSoftwareGl);
     this.world = new WorldBuilder(this.scene, this.materials, this.collisions);
+    this.combat = new CombatSystem(this.collisions);
+    this.combatVisuals = new CombatVisuals(this.scene, this.combat.getPresentationState());
 
     // 3. Playable Hooded Ranger & Third-Person Camera
     this.rangerModel = new RangerModel(this.materials);
@@ -202,6 +146,18 @@ export class GameEngine {
     // 4. Input Manager (Pointer Lock + Click-Drag Fallback)
     this.input = new InputManager(this.renderer.domElement, {
       onInteract: () => this.handleInteractPress(),
+      onAttack: () => {
+        if (this.stateMachine.isPlaying() && this.combat.attack(this.player.position, this.player.facingYaw)) {
+          this.combatVisuals.showSwordSlash(this.player.position, this.player.facingYaw);
+          this.pushHudSnapshot();
+        }
+      },
+      onDodge: () => {
+        if (this.stateMachine.isPlaying() && this.combat.dodge()) {
+          this.player.beginDodge(this.thirdPersonCamera.yaw, this.input);
+          this.pushHudSnapshot();
+        }
+      },
       onToggleHud: () => {
         if (this.stateMachine.isPlaying()) {
           this.callbacks.onToggleHud?.();
@@ -301,6 +257,11 @@ export class GameEngine {
       );
     }
 
+    // Upgrade village cottage visuals when a licensed GLB house pack is installed.
+    this.world.installExternalBuildingAssets(this.assets);
+    this.world.props.installExternalTrees(this.assets);
+    this.combatVisuals.installEnemyModel(this.assets);
+
     // Upgrade hero character automatically if user installed a KayKit/glTF hero pack
     const externalHero = this.assets.instantiateModel('adventurer_hero');
     if (externalHero) {
@@ -321,11 +282,7 @@ export class GameEngine {
 
   setQuality(presetId: QualityPresetId): void {
     this.qualityId = presetId;
-    try {
-      localStorage.setItem(STORAGE_KEYS.QUALITY, presetId);
-    } catch {
-      // ignore
-    }
+    saveGamePreference('quality', presetId);
     this.applyQualityPreset(presetId);
     this.pushHudSnapshot();
   }
@@ -342,22 +299,15 @@ export class GameEngine {
 
   setLighting(presetId: LightingPresetId): void {
     this.lightingId = presetId;
-    try {
-      localStorage.setItem(STORAGE_KEYS.LIGHTING, presetId);
-    } catch {
-      // ignore
-    }
+    saveGamePreference('lighting', presetId);
     this.lighting.setPreset(presetId);
     this.pushHudSnapshot();
   }
 
   setSensitivity(value: number): void {
-    this.input.setSensitivity(value);
-    try {
-      localStorage.setItem(STORAGE_KEYS.SENSITIVITY, String(value));
-    } catch {
-      // ignore
-    }
+    const safeValue = clampSensitivity(value);
+    this.input.setSensitivity(safeValue);
+    saveGamePreference('sensitivity', safeValue);
     this.pushHudSnapshot();
   }
 
@@ -527,11 +477,25 @@ export class GameEngine {
             this.events,
             this.audio,
           );
+          // Single authoritative Rapier step per 60 Hz simulation tick.
+          // Movement is first resolved by the controller and analytical decks.
+          this.combat.fixedUpdate(fixedDt, this.player.position, this.input.isBlocking());
+          if (this.combat.needsRespawn()) {
+            this.player.respawn(this.collisions);
+            this.combat.resetAfterDefeat();
+          }
+          this.physics.syncPlayerPosition(
+            this.player.position.x,
+            this.player.position.y,
+            this.player.position.z,
+          );
+          this.physics.step();
         },
         onRenderUpdate: (dt) => {
           if (!isPaused) {
             this.elapsed += dt;
             this.player.updateVisuals(dt);
+            this.combatVisuals.update(dt, this.combat.getPresentationState());
             this.materials.update(this.elapsed, this.lighting.getLanternBoost());
             this.world.update(
               dt,
@@ -602,6 +566,7 @@ export class GameEngine {
 
     this.callbacks.onHudUpdate({
       gameState: this.stateMachine.getState(),
+      combat: this.combat.getSnapshot(),
       loadingProgress: this.loadingProgress,
       loadingLabel: this.loadingLabel,
       tavernDoorOpen: this.world.isTavernDoorOpen(),
@@ -644,6 +609,7 @@ export class GameEngine {
     this.audio.dispose();
     this.interactions.dispose();
     this.rangerModel.dispose();
+    this.combatVisuals.dispose();
     this.world.dispose();
     this.lighting.dispose();
     this.materials.dispose();

@@ -30,6 +30,8 @@ export class PlayerController {
   isSprinting = false;
   collisionPulse = 0;
 
+  private dodgeRemaining = 0;
+  private dodgeDirection = new THREE.Vector3();
   private coyoteTimer = 0;
   private jumpBufferTimer = 0;
   private footstepTimer = 0;
@@ -73,6 +75,35 @@ export class PlayerController {
     this.model.group.rotation.y = this.facingYaw;
   }
 
+  respawn(collisions: CollisionSystem): void {
+    const spawn = WORLD_CONFIG.SPAWN_POSITION;
+    const ground = collisions.getGroundInfo(spawn.x, spawn.z);
+    this.position.set(spawn.x, ground.height, spawn.z);
+    this.velocity.set(0, 0, 0);
+    this.dodgeRemaining = 0;
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
+    this.grounded = true;
+    this.facingYaw = WORLD_CONFIG.SPAWN_FACING_YAW;
+    this.lastGroundHeight = ground.height;
+    this.surfaceType = ground.surface;
+    this.animState = 'idle';
+    this.model.group.position.copy(this.position);
+    this.model.group.rotation.y = this.facingYaw;
+  }
+
+  /** Trigger a short physical dodge in the current movement direction. */
+  beginDodge(cameraYaw: number, input: InputManager): void {
+    const axes = input.getMoveAxes();
+    const direction = computeCameraRelativeMove(cameraYaw, axes.x, axes.z);
+    if (Math.hypot(direction.x, direction.z) > 0.01) {
+      this.dodgeDirection.set(direction.x, 0, direction.z);
+    } else {
+      this.dodgeDirection.set(Math.sin(this.facingYaw), 0, Math.cos(this.facingYaw));
+    }
+    this.dodgeRemaining = 0.32;
+  }
+
   /**
    * Fixed-timestep physics & kinematic movement step (1/60s).
    * Uses Rapier 3D KinematicCharacterController when initialized, reconciled with
@@ -104,12 +135,17 @@ export class PlayerController {
     // 1. Compute desired horizontal movement relative to camera yaw
     const rel = computeCameraRelativeMove(cameraYaw, moveAxes.x, moveAxes.z);
     this.moveDir.set(rel.x, 0, rel.z);
+    const dodging = this.dodgeRemaining > 0;
+    if (dodging) {
+      this.moveDir.copy(this.dodgeDirection);
+      this.dodgeRemaining = Math.max(0, this.dodgeRemaining - dt);
+    }
 
-    const maxSpeed = sprinting ? PLAYER_CONFIG.SPRINT_SPEED : PLAYER_CONFIG.WALK_SPEED;
+    const maxSpeed = dodging ? 15 : sprinting ? PLAYER_CONFIG.SPRINT_SPEED : PLAYER_CONFIG.WALK_SPEED;
     this.desiredVelXZ.set(this.moveDir.x * maxSpeed, 0, this.moveDir.z * maxSpeed);
 
     const controlFactor = this.grounded ? 1.0 : PLAYER_CONFIG.AIR_CONTROL;
-    const rate = hasInput
+    const rate = dodging ? 28 : hasInput
       ? PLAYER_CONFIG.ACCELERATION * controlFactor
       : PLAYER_CONFIG.DECELERATION * controlFactor;
     const velAlpha = 1 - Math.exp(-dt * rate);
@@ -252,7 +288,7 @@ export class PlayerController {
 
     // 4. Smoothly rotate character to face movement direction
     const horizSpeed = Math.hypot(this.velocity.x, this.velocity.z);
-    if (hasInput && horizSpeed > 0.35) {
+    if ((hasInput || dodging) && horizSpeed > 0.35) {
       const targetYaw = Math.atan2(this.moveDir.x, this.moveDir.z);
       const diff = shortestAngleDelta(this.facingYaw, targetYaw);
       this.facingYaw += diff * (1 - Math.exp(-dt * PLAYER_CONFIG.TURN_SPEED));

@@ -22,20 +22,35 @@ Vale of Eldermere is structured as a modular, framework-agnostic 3D action RPG e
    - `CameraControllerContract` (`src/camera/ThirdPersonCamera.ts`) enables swapping in an optional first-person camera later without touching `GameEngine` or `PlayerController`.
    - `CombatContracts` (`src/combat/CombatContracts.ts`) defines pure, framework-agnostic attributes, derived stats, weapons, damage/armor/blocking rules, and enemy archetype contracts tested in Vitest.
 
+## Milestone 2 Combat Extension
+
+`src/combat/CombatSystem.ts` owns the state and deterministic rules of the first action-combat encounter. It reuses `CombatContracts.ts` for damage resolution and uses only a narrow collision-world contract for enemy movement. `src/rendering/CombatVisuals.ts` independently owns the Three.js enemy models and attack feedback; the rules never import it. `GameEngine` wires input, simulation and presentation at a 60 Hz fixed step. The React UI consumes a typed HUD snapshot defined in `src/ui/HudTypes.ts`, without importing the engine.
+
+This is a deliberately small combat slice. For a larger RPG, separate enemy AI, hitbox timing, combat animation, equipment and locomotion further rather than expanding the combat class indefinitely.
+
+### Physics ownership
+
+`GameEngine` now steps Rapier exactly once per fixed simulation tick after player movement and combat logic. `PhysicsWorld.computeCharacterMove` performs queries only; `PhysicsWorld.syncPlayerPosition` submits the final movement and height result for the Rapier step. The existing `CollisionSystem` remains authoritative for heightfields, bridges, cavern decks and world-edge constraints.
+
+This hybrid system is transitional: before adding dynamic combat bodies or knockback, revisit the split of vertical physics between Rapier and the analytical terrain, then perform browser integration tests.
+
 ## Module Layout
 
 ```text
 src/
 ├── assets/
 │   ├── AssetManifest.ts       # External GLB/glTF manifest & schema validator
-│   └── AssetManager.ts        # GLTFLoader template cache & SkeletonUtils cloning
+│   ├── AssetManager.ts        # GLTFLoader template cache & SkeletonUtils cloning
+│   └── ModelPlacement.ts      # Shared model fitting and grounding
 ├── camera/
 │   └── ThirdPersonCamera.ts   # Collision-aware orbit camera + CameraControllerContract
 ├── combat/
-│   └── CombatContracts.ts     # Pure action RPG stats, weapons, damage & enemy contracts
+│   ├── CombatContracts.ts     # Pure action RPG stats, weapons, damage & enemy contracts
+│   └── CombatSystem.ts        # Rules and state for real-time encounter
 ├── config/
 │   ├── constants.ts           # Tunable movement, camera, lighting & quality constants
-│   └── worldData.ts           # Data-driven regions, roads, buildings, interactables, NPC anchors
+│   ├── worldData.ts           # Data-driven regions, roads, buildings, interactables, NPC anchors
+│   └── gamePreferences.ts     # Local settings persistence
 ├── core/
 │   ├── CollisionSystem.ts     # Spatial-hash collider registry, decks, Rapier mirroring
 │   ├── EventBus.ts            # Typed event bus & GameplayExtensionRegistry
@@ -52,6 +67,7 @@ src/
 │   ├── PlayerController.ts    # Fixed-step kinematics + variable-rate visual sync
 │   └── RangerModel.ts         # Hooded Ranger rig + external GLB swap mount
 ├── rendering/
+│   ├── CombatVisuals.ts       # Enemy meshes, hit FX and GPU cleanup
 │   ├── LightingSystem.ts      # RoomEnvironment IBL, player-anchored sun shadows, sky dome
 │   ├── MaterialLibrary.ts     # PBR calibrated materials & animated emissives
 │   └── ProceduralTextures.ts  # Offscreen canvas PBR albedo/roughness/bump maps
@@ -60,9 +76,15 @@ src/
 │   └── InteractionSystem.ts   # Proximity interactables, region discovery & beacon rings
 ├── ui/
 │   ├── CompassBar.tsx         # Horizon landmark compass
-│   └── HudOverlay.tsx         # Thin HUD, Loading overlay, Pause Menu & Lore dialog
+│   ├── CombatHud.tsx          # Combat bars and respawn indicators
+│   ├── HudTypes.ts            # Stable engine/UI data contracts
+│   └── HudOverlay.tsx         # Loading overlay, Pause Menu & Lore dialog
 ├── world/
-│   ├── ArchitectureBuilders.ts# Keep, Village (with Tavern interior & Farm), Bridge, Ruins, Cavern
+│   ├── ArchitectureBuilders.ts # Public re-export surface
+│   ├── ArchitecturePrimitives.ts # Shared mesh-building helpers
+│   ├── CastleBuilder.ts       # Castle geometry
+│   ├── VillageBuilder.ts      # Tavern, houses, market and farm
+│   ├── LandmarkBuilders.ts    # Bridge, ruins, cave and overlook
 │   ├── EnvironmentProps.ts    # InstancedMesh trees, rocks, grass, lanterns & wisps
 │   ├── Terrain.ts             # Deterministic alpine valley heightfield & road splines
 │   ├── WaterSystem.ts         # Mirror Tarn lake, Silverbrook river & Highspire Falls

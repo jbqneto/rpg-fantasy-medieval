@@ -17,7 +17,8 @@ import {
   QualityPresetId,
   WORLD_CONFIG,
 } from '../config/constants';
-import { HudSnapshot } from '../core/GameEngine';
+import type { HudSnapshot } from './HudTypes';
+import { CombatHud } from './CombatHud';
 import { CompassBar } from './CompassBar';
 import { MobileControls } from './MobileControls';
 
@@ -79,6 +80,8 @@ export function HudOverlay({
           boxShadow: 'inset 0 0 42px rgba(216, 163, 74, 0.48)',
         }}
       />
+
+      <CombatHud combat={hud.combat} />
 
       {/* TOP BAR ZONE: Quiet Realm Mark (Left) + Compass (Center) + Mobile Menu (Right) */}
       <div

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { AssetManager } from '../assets/AssetManager';
+import { fitModelToBounds } from '../assets/ModelPlacement';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { QualityPreset, WORLD_CONFIG } from '../config/constants';
 import {
@@ -54,6 +56,9 @@ export class EnvironmentProps {
   private oakTrunks!: THREE.InstancedMesh;
   private oakCrowns!: THREE.InstancedMesh;
   private maxOaks = 0;
+  private pineLocations: Array<{ x: number; y: number; z: number; scale: number; rotY: number }> = [];
+  private oakLocations: Array<{ x: number; y: number; z: number; scale: number; rotY: number }> = [];
+  private externalTreeRoots: THREE.Group[] = [];
 
   private grassInstanced!: THREE.InstancedMesh;
   private maxGrass = 0;
@@ -232,6 +237,10 @@ export class EnvironmentProps {
     }
 
     const dummy = new THREE.Object3D();
+
+    // Preserve the exact instanced tree locations for optional licensed GLB upgrades.
+    this.pineLocations = coniferSpots.map(({ x, y, z, scale, rotY }) => ({ x, y, z, scale, rotY }));
+    this.oakLocations = oakSpots.map(({ x, y, z, scale, rotY }) => ({ x, y, z, scale, rotY }));
 
     // Populate Conifers
     this.maxConifers = coniferSpots.length;
@@ -876,6 +885,58 @@ export class EnvironmentProps {
     }
   }
 
+  /**
+   * Render up to 12 licensed GLB specimens per tree species, replacing the
+   * corresponding instanced procedural meshes. Background trees stay instanced
+   * for predictable draw-call counts on integrated GPUs.
+   */
+  installExternalTrees(assets: AssetManager): number {
+    let upgraded = 0;
+    const trees = [
+      { id: 'pine_tree', locations: this.pineLocations, trunk: this.coniferTrunks,
+        crown: this.coniferCrowns, targetHeight: 8.0 },
+      { id: 'oak_tree', locations: this.oakLocations, trunk: this.oakTrunks,
+        crown: this.oakCrowns, targetHeight: 6.3 },
+    ];
+
+    for (const tree of trees) {
+      if (!assets.isInstalled(tree.id) || tree.locations.length === 0) continue;
+      const count = Math.min(12, tree.locations.length);
+      const stride = Math.max(1, Math.floor(tree.locations.length / count));
+      const invisibleMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
+
+      for (let index = 0, installed = 0; index < tree.locations.length && installed < count;
+        index += stride) {
+        const source = assets.instantiateModel(tree.id);
+        if (!source) break;
+        const root = source.root;
+        const loc = tree.locations[index];
+        if (!fitModelToBounds(root, { targetHeight: tree.targetHeight * loc.scale })) {
+          break;
+        }
+
+        const holder = new THREE.Group();
+        holder.name = `External_${tree.id}_${index}`;
+        holder.position.set(loc.x, loc.y, loc.z);
+        holder.rotation.y = loc.rotY;
+        holder.add(root);
+        this.group.add(holder);
+        this.externalTreeRoots.push(holder);
+
+        tree.trunk.setMatrixAt(index, invisibleMatrix);
+        tree.crown.setMatrixAt(index, invisibleMatrix);
+        installed++;
+        upgraded++;
+      }
+
+      tree.trunk.instanceMatrix.needsUpdate = true;
+      tree.crown.instanceMatrix.needsUpdate = true;
+      tree.trunk.computeBoundingSphere();
+      tree.crown.computeBoundingSphere();
+    }
+    return upgraded;
+  }
+
   applyQuality(preset: QualityPreset): void {
     this.coniferTrunks.count = Math.max(20, Math.floor(this.maxConifers * preset.foliageRatio));
     this.coniferCrowns.count = this.coniferTrunks.count;
@@ -931,6 +992,8 @@ export class EnvironmentProps {
   }
 
   dispose(): void {
+    for (const tree of this.externalTreeRoots) tree.removeFromParent();
+    this.externalTreeRoots.length = 0;
     for (const g of this.geometries) g.dispose();
     for (const m of this.localMaterials) m.dispose();
     this.wispGeo.dispose();

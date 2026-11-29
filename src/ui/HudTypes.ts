@@ -1,0 +1,35 @@
+import type { CombatHudSnapshot } from '../combat/CombatSystem';
+import type { LightingPresetId, QualityPresetId } from '../config/constants';
+import type { InteractableDefinition, RegionDefinition } from '../config/worldData';
+import type { GameState } from '../core/GameStateMachine';
+
+export interface CompassLandmarkMarker {
+  id: string;
+  name: string;
+  icon: RegionDefinition['icon'];
+  relativeAngle: number;
+  distance: number;
+}
+
+/** Shared, read-only API boundary between game engine and React HUD. */
+export interface HudSnapshot {
+  gameState: GameState;
+  combat: CombatHudSnapshot;
+  loadingProgress: number;
+  loadingLabel: string;
+  tavernDoorOpen: boolean;
+  currentRegionName: string;
+  currentRegionSubtitle: string;
+  bannerRegion: RegionDefinition | null;
+  focusedInteractable: InteractableDefinition | null;
+  activeLore: InteractableDefinition | null;
+  cameraYaw: number;
+  landmarks: CompassLandmarkMarker[];
+  pointerLocked: boolean;
+  audioMuted: boolean;
+  quality: QualityPresetId;
+  lighting: LightingPresetId;
+  sensitivity: number;
+  collisionFlash: number;
+  webglLost: boolean;
+}

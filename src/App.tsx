@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CAMERA_CONFIG, LightingPresetId, QualityPresetId } from './config/constants';
-import { GameEngine, HudSnapshot } from './core/GameEngine';
+import { GameEngine } from './core/GameEngine';
+import type { HudSnapshot } from './ui/HudTypes';
 import { HudOverlay } from './ui/HudOverlay';
 import { useIsMobileDisplay } from './ui/useIsMobileDisplay';
 
 const INITIAL_HUD: HudSnapshot = {
   gameState: 'loading',
+  combat: {
+    health: 272, maxHealth: 272, stamina: 232, maxStamina: 232,
+    enemyHealth: 90, enemyMaxHealth: 90, enemyAlive: true,
+    enemyDistance: Infinity, enemyEngaged: false, blocking: false,
+    respawnNotice: false,
+  },
   loadingProgress: 0.15,
   loadingLabel: 'Initializing physics and valley terrain...',
   tavernDoorOpen: false,

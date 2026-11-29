@@ -145,8 +145,9 @@ export class PhysicsWorld {
     }
 
     const centerY = currentY + PLAYER_CONFIG.HEIGHT * 0.5;
-    this.playerBody.setNextKinematicTranslation({ x: currentX, y: centerY, z: currentZ });
-    this.world.step();
+    // Sync the query collider before computing displacement. Physics stepping is
+    // owned by GameEngine, exactly once per fixed update (including when idle).
+    this.playerBody.setTranslation({ x: currentX, y: centerY, z: currentZ }, true);
 
     this.controller.computeColliderMovement(
       this.playerCollider,
@@ -178,14 +179,17 @@ export class PhysicsWorld {
       }
     }
 
-    // Sync body to final resolved position
-    this.playerBody.setNextKinematicTranslation({
-      x: currentX + out.dx,
-      y: centerY + out.dy,
-      z: currentZ + out.dz,
-    });
-
+    // PlayerController applies additional terrain/deck constraints after this query.
+    // Only its final resolved position may be submitted for the next physics step.
     return out;
+  }
+
+  syncPlayerPosition(x: number, feetY: number, z: number): void {
+    this.playerBody?.setNextKinematicTranslation({
+      x,
+      y: feetY + PLAYER_CONFIG.HEIGHT * 0.5,
+      z,
+    });
   }
 
   step(): void {

@@ -64,6 +64,18 @@ Open `public/assets/installed-packs.json` and add the matching manifest IDs from
 
 At startup, `AssetManager` reads `installed-packs.json`, preloads only the listed `.glb` files, normalizes grounding, clones skinned characters safely via `SkeletonUtils.clone`, and binds clips automatically into `CharacterAnimator` (`THREE.AnimationMixer`).
 
+## Runtime world replacement behavior
+
+After installing the approved GLBs and listing their manifest IDs, the game:
+- Swaps the playable character when `adventurer_hero` is available, with compatible animation clips.
+- Swaps **non-interactive cottages only** when `medieval_house_a` is available. The interactive tavern and blacksmith retain their procedural geometry; the existing cottage gameplay colliders remain authoritative.
+- Upgrades up to 12 trees per species (`pine_tree`, `oak_tree`) while keeping the remaining forest as performant procedural `InstancedMesh` objects.
+- Uses `skeleton_warrior_future` as the visual model for the first forest enemy if installed.
+
+Imported assets are fit into the existing world footprints. Some assets may need manual orientation, scale, or collision adjustment in Blender. This is not a guarantee of correct silhouettes, door placement, or animation retargeting.
+
+**Important:** Merely adding an asset ID to the JSON file is not sufficient. The corresponding licensed `.glb` file must physically exist at the manifest path. The project repository does not contain third-party model binaries.
+
 ## Texture & Material Guidelines
 - Keep base albedo/color maps in `sRGB` and roughness/normal/metallic maps in linear space (handled automatically by `GLTFLoader`).
 - Target `512x512` to `1024x1024` WebP textures for browser memory efficiency on ordinary laptops.
