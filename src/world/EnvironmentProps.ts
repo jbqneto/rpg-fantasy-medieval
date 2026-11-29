@@ -10,6 +10,7 @@ import {
   InteractableDefinition,
   VILLAGE_BUILDINGS,
   VILLAGE_FENCES,
+  WHISPERWOOD_CLEARINGS,
 } from '../config/worldData';
 import { CollisionSystem } from '../core/CollisionSystem';
 import { MaterialLibrary } from '../rendering/MaterialLibrary';
@@ -66,6 +67,13 @@ export class EnvironmentProps {
   private flowerInstanced!: THREE.InstancedMesh;
   private maxFlowers = 0;
 
+  private mushroomStems!: THREE.InstancedMesh;
+  private mushroomCaps!: THREE.InstancedMesh;
+  private maxMushrooms = 0;
+
+  private ruinFragments!: THREE.InstancedMesh;
+  private maxRuinFragments = 0;
+
   private campfires: CampfireAnim[] = [];
   private birds: BirdAnim[] = [];
 
@@ -118,6 +126,15 @@ export class EnvironmentProps {
     if (Math.hypot(x + 36.5, z + 26.5) < 9.5) return false;
     if (Math.hypot(x - 99, z + 18) < 11.0) return false;
     if (Math.hypot(x + 22, z - 49) < 8.5) return false;
+
+    // Keep the 3 Whisperwood combat clearings open and readable (P3-01)
+    for (let i = 0; i < WHISPERWOOD_CLEARINGS.length; i++) {
+      const glade = WHISPERWOOD_CLEARINGS[i];
+      if (Math.hypot(x - glade.x, z - glade.z) < glade.radius - 1.2) return false;
+    }
+
+    // Preserve sightline corridor from Whisperwood entry (46, 21) -> Elder Oak Glade (64, 18) -> Mossgate Arch (72, 16)
+    if (x >= 44 && x <= 73 && Math.abs(z - (21 - ((x - 44) / 29) * 5)) < 4.8) return false;
 
     // Keep Old Arch Bridge clear
     if (x > -8 && x < 22 && z > 19 && z < 33) return false;
@@ -368,17 +385,20 @@ export class EnvironmentProps {
     rocks.computeBoundingSphere();
     this.group.add(rocks);
 
-    // Fallen Mossy Logs in Whisperwood
+    // Fallen Mossy Logs in Whisperwood (framing clearing edges without obstructing the main trail)
     const logGeo = new THREE.CylinderGeometry(0.36, 0.45, 5.2, 8);
     logGeo.rotateZ(Math.PI * 0.5);
     this.geometries.push(logGeo);
     const logLocations: [number, number, number][] = [
-      [54, 27, 0.55],
+      [54, 29.5, 0.55],
       [64, 34, -0.4],
-      [78, 8, 1.1],
+      [77.5, 5.5, 1.1],
       [84, 25, 0.2],
       [60, 4, -0.9],
       [46, 36, 0.75],
+      [49.5, 10.5, -0.35],
+      [67.5, 27.5, 0.85],
+      [91.5, 1.5, 0.48],
     ];
     for (let i = 0; i < logLocations.length; i++) {
       const [lx, lz, rotY] = logLocations[i];
@@ -391,6 +411,125 @@ export class EnvironmentProps {
       this.group.add(log);
       collisions.addBox(`fallen_log_${i}`, lx, lz, 5.0, 0.85, rotY, ly - 0.5, ly + 1.0, false);
     }
+
+    // Instanced Forest Mushrooms (P3-02: bioluminescent & earthy toadstool clusters around logs, glades & ancient oaks)
+    const stemGeo = new THREE.CylinderGeometry(0.06, 0.09, 0.34, 6);
+    stemGeo.translate(0, 0.17, 0);
+    const capGeo = new THREE.ConeGeometry(0.24, 0.22, 7);
+    capGeo.translate(0, 0.38, 0);
+    this.geometries.push(stemGeo, capGeo);
+
+    const stemMat = new THREE.MeshStandardMaterial({ color: 0xe6dec8, roughness: 0.88 });
+    const capMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.65,
+      metalness: 0.05,
+    });
+    this.localMaterials.push(stemMat, capMat);
+
+    const mushroomSpots: Array<{ x: number; y: number; z: number; s: number; ry: number; color: number }> = [];
+    const mushroomPalette = [0xc94a38, 0xd88c3a, 0x62b894, 0x9b6bcc, 0xe0b956];
+    for (let i = 0; i < 160; i++) {
+      let mx: number;
+      let mz: number;
+      if (i < 54) {
+        // Cluster around fallen mossy logs
+        const [lx, lz] = logLocations[i % logLocations.length];
+        const ang = rand() * Math.PI * 2;
+        const dist = 0.8 + rand() * 2.4;
+        mx = lx + Math.cos(ang) * dist;
+        mz = lz + Math.sin(ang) * dist;
+      } else {
+        // Scatter around Whisperwood clearing rims & Mossgate perimeter
+        const glade = WHISPERWOOD_CLEARINGS[i % WHISPERWOOD_CLEARINGS.length];
+        const ang = rand() * Math.PI * 2;
+        const dist = glade.radius * (0.75 + rand() * 0.55);
+        mx = glade.x + Math.cos(ang) * dist;
+        mz = glade.z + Math.sin(ang) * dist;
+      }
+      if (getRoadInfluence(mx, mz).weight > 0.22) continue;
+      const my = getTerrainHeight(mx, mz);
+      if (my < 1.0) continue;
+      mushroomSpots.push({
+        x: mx,
+        y: my,
+        z: mz,
+        s: 0.65 + rand() * 1.15,
+        ry: rand() * Math.PI * 2,
+        color: mushroomPalette[i % mushroomPalette.length],
+      });
+    }
+
+    this.maxMushrooms = mushroomSpots.length;
+    this.mushroomStems = new THREE.InstancedMesh(stemGeo, stemMat, this.maxMushrooms);
+    this.mushroomCaps = new THREE.InstancedMesh(capGeo, capMat, this.maxMushrooms);
+    this.mushroomCaps.castShadow = true;
+    this.mushroomCaps.receiveShadow = true;
+
+    for (let i = 0; i < mushroomSpots.length; i++) {
+      const m = mushroomSpots[i];
+      dummy.position.set(m.x, m.y - 0.03, m.z);
+      dummy.rotation.set((rand() - 0.5) * 0.18, m.ry, (rand() - 0.5) * 0.18);
+      dummy.scale.set(m.s, m.s, m.s);
+      dummy.updateMatrix();
+      this.mushroomStems.setMatrixAt(i, dummy.matrix);
+      this.mushroomCaps.setMatrixAt(i, dummy.matrix);
+      c.setHex(m.color);
+      this.mushroomCaps.setColorAt(i, c);
+    }
+    this.mushroomStems.instanceMatrix.needsUpdate = true;
+    this.mushroomCaps.instanceMatrix.needsUpdate = true;
+    if (this.mushroomCaps.instanceColor) this.mushroomCaps.instanceColor.needsUpdate = true;
+    this.mushroomStems.computeBoundingSphere();
+    this.mushroomCaps.computeBoundingSphere();
+    this.group.add(this.mushroomStems, this.mushroomCaps);
+
+    // Instanced Weathered Ruin Waystones & Mossy Pillar Fragments along Whisperwood Clearings (P3-01 / P3-02)
+    const fragBase = new THREE.BoxGeometry(0.95, 0.42, 0.95);
+    fragBase.translate(0, 0.21, 0);
+    const fragShaft = new THREE.BoxGeometry(0.62, 1.35, 0.62);
+    fragShaft.translate(0, 0.88, 0);
+    const ruinFragGeo = mergeGeometries([fragBase, fragShaft]);
+    fragBase.dispose();
+    fragShaft.dispose();
+    this.geometries.push(ruinFragGeo);
+
+    const ruinFragLocations: Array<[number, number, number, number]> = [
+      [44.5, 23.8, 0.35, 1.1],   // North-west entry waystone marker into Glade 1
+      [45.0, 17.5, -0.4, 0.95],  // South-west entry waystone marker into Glade 1
+      [58.0, 24.5, 0.8, 1.15],   // North rim of Glade 1
+      [57.5, 13.5, -0.6, 1.0],   // South rim of Glade 1
+      [61.5, 23.2, 0.25, 1.25],  // North-west rim of Elder Oak Clearing (Glade 2)
+      [66.5, 11.5, -1.1, 1.05],  // South-east rim of Glade 2 framing Mossgate
+      [78.5, 19.5, 0.5, 1.3],    // East of Mossgate Sanctuary
+      [80.0, 12.8, -0.25, 1.2],  // North-west edge of Sentinel Clearing (Glade 3)
+      [89.5, 11.5, 1.05, 1.15],  // East rim of Sentinel Clearing
+      [87.5, 0.5, -0.75, 1.1],   // South trail marker toward Hollowdeep Cavern
+      [93.5, -6.5, 0.4, 1.25],   // Hollowdeep approach marker
+      [94.0, -13.5, -0.9, 1.05], // Hollowdeep threshold marker
+    ];
+
+    this.maxRuinFragments = ruinFragLocations.length;
+    this.ruinFragments = new THREE.InstancedMesh(ruinFragGeo, materials.mossyStone, this.maxRuinFragments);
+    this.ruinFragments.castShadow = true;
+    this.ruinFragments.receiveShadow = true;
+
+    for (let i = 0; i < ruinFragLocations.length; i++) {
+      const [rx, rz, rotY, sc] = ruinFragLocations[i];
+      const ry = getTerrainHeight(rx, rz);
+      dummy.position.set(rx, ry - 0.08, rz);
+      dummy.rotation.set((i % 3 - 1) * 0.07, rotY, ((i + 1) % 3 - 1) * 0.06);
+      dummy.scale.set(sc, sc * (0.85 + (i % 4) * 0.12), sc);
+      dummy.updateMatrix();
+      this.ruinFragments.setMatrixAt(i, dummy.matrix);
+      c.setHSL(0.25, 0.1 + (i % 3) * 0.04, 0.44 + (i % 4) * 0.05);
+      this.ruinFragments.setColorAt(i, c);
+      collisions.addCylinder(`forest_ruin_frag_${i}`, rx, rz, 0.55 * sc, ry - 0.5, ry + 1.8 * sc, false);
+    }
+    this.ruinFragments.instanceMatrix.needsUpdate = true;
+    if (this.ruinFragments.instanceColor) this.ruinFragments.instanceColor.needsUpdate = true;
+    this.ruinFragments.computeBoundingSphere();
+    this.group.add(this.ruinFragments);
   }
 
   private buildGrassAndWildflowers(materials: MaterialLibrary): void {
@@ -886,50 +1025,75 @@ export class EnvironmentProps {
   }
 
   /**
-   * Render up to 12 licensed GLB specimens per tree species, replacing the
-   * corresponding instanced procedural meshes. Background trees stay instanced
+   * Render up to 14 licensed GLB specimens per tree species, replacing the
+   * corresponding instanced procedural meshes and prioritizing Whisperwood
+   * clearing perimeters with both base and _alt silhouettes (pine_tree,
+   * pine_tree_alt, oak_tree, oak_tree_alt). Background trees stay instanced
    * for predictable draw-call counts on integrated GPUs.
    */
   installExternalTrees(assets: AssetManager): number {
     let upgraded = 0;
     const trees = [
       { id: 'pine_tree', locations: this.pineLocations, trunk: this.coniferTrunks,
-        crown: this.coniferCrowns, targetHeight: 8.0 },
+        crown: this.coniferCrowns, targetHeight: 8.0, altHeight: 7.4 },
       { id: 'oak_tree', locations: this.oakLocations, trunk: this.oakTrunks,
-        crown: this.oakCrowns, targetHeight: 6.3 },
+        crown: this.oakCrowns, targetHeight: 6.3, altHeight: 6.9 },
     ];
 
     for (const tree of trees) {
       const variants = [tree.id, `${tree.id}_alt`].filter((id) => assets.isInstalled(id));
       if (variants.length === 0 || tree.locations.length === 0) continue;
-      const count = Math.min(12, tree.locations.length);
-      const stride = Math.max(1, Math.floor(tree.locations.length / count));
+      const count = Math.min(14, tree.locations.length);
+
+      // Prioritize tree spots closest to Whisperwood & Mossgate (68, 20) for foreground GLB variety,
+      // while keeping a few scenic valley specimens.
+      const rankedIndices = tree.locations
+        .map((loc, idx) => ({
+          idx,
+          forestDist: Math.hypot(loc.x - 68, loc.z - 18),
+        }))
+        .sort((a, b) => a.forestDist - b.forestDist)
+        .map((item) => item.idx);
+
+      const selectedIndices: number[] = [];
+      const nearLimit = Math.min(10, rankedIndices.length);
+      for (let i = 0; i < nearLimit; i++) {
+        selectedIndices.push(rankedIndices[i]);
+      }
+      const stride = Math.max(1, Math.floor(tree.locations.length / Math.max(1, count - nearLimit)));
+      for (let idx = 0; idx < tree.locations.length && selectedIndices.length < count; idx += stride) {
+        if (!selectedIndices.includes(idx)) {
+          selectedIndices.push(idx);
+        }
+      }
+
       const invisibleMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
 
-      for (let index = 0, installed = 0; index < tree.locations.length && installed < count;
-        index += stride) {
+      for (let installed = 0; installed < selectedIndices.length; installed++) {
+        const index = selectedIndices[installed];
         const variant = variants[installed % variants.length];
         const source = assets.instantiateModel(variant);
         if (!source) break;
         const root = source.root;
         const loc = tree.locations[index];
-        if (!fitModelToBounds(root, { targetHeight: tree.targetHeight * loc.scale })) {
+        const baseH = variant.endsWith('_alt') ? tree.altHeight : tree.targetHeight;
+        if (!fitModelToBounds(root, { targetHeight: baseH * loc.scale })) {
           break;
         }
 
         const holder = new THREE.Group();
-        holder.name = `External_${tree.id}_${index}`;
+        holder.name = `External_${variant}_${index}`;
         holder.position.set(loc.x, loc.y, loc.z);
         holder.rotation.y = loc.rotY;
         holder.add(root);
         holder.userData.treeSpecies = tree.id;
+        holder.userData.treeVariant = variant;
         holder.userData.visualIndex = installed;
         this.group.add(holder);
         this.externalTreeRoots.push(holder);
 
         tree.trunk.setMatrixAt(index, invisibleMatrix);
         tree.crown.setMatrixAt(index, invisibleMatrix);
-        installed++;
         upgraded++;
       }
 
@@ -942,7 +1106,7 @@ export class EnvironmentProps {
   }
 
   applyQuality(preset: QualityPreset): void {
-    const maxVisualsPerSpecies = Math.max(2, Math.round(12 * preset.foliageRatio));
+    const maxVisualsPerSpecies = Math.max(4, Math.round(14 * preset.foliageRatio));
     for (const root of this.externalTreeRoots) {
       root.visible = (root.userData.visualIndex as number) < maxVisualsPerSpecies;
     }
@@ -952,6 +1116,14 @@ export class EnvironmentProps {
     this.oakCrowns.count = this.oakTrunks.count;
     this.grassInstanced.count = Math.max(40, Math.floor(this.maxGrass * preset.grassRatio));
     this.flowerInstanced.count = Math.max(40, Math.floor(this.maxFlowers * preset.grassRatio));
+    if (this.mushroomStems && this.mushroomCaps) {
+      const mushCount = Math.max(24, Math.floor(this.maxMushrooms * preset.grassRatio));
+      this.mushroomStems.count = mushCount;
+      this.mushroomCaps.count = mushCount;
+    }
+    if (this.ruinFragments) {
+      this.ruinFragments.count = Math.max(6, Math.floor(this.maxRuinFragments * preset.foliageRatio));
+    }
     this.wispGeo.setDrawRange(0, Math.max(16, Math.floor(this.maxWisps * preset.particleRatio)));
   }
 

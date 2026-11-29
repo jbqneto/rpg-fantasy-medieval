@@ -86,6 +86,42 @@ export interface FutureNpcAnchor {
   regionId: string;
 }
 
+export interface ForestClearingDefinition {
+  id: string;
+  name: string;
+  x: number;
+  z: number;
+  radius: number;
+  targetElevation: number;
+}
+
+export const WHISPERWOOD_CLEARINGS: ForestClearingDefinition[] = [
+  {
+    id: 'west_edge_glade',
+    name: 'Whisperwood Entry Glade',
+    x: 52,
+    z: 20,
+    radius: 10.5,
+    targetElevation: 4.8,
+  },
+  {
+    id: 'elder_oak_ring',
+    name: 'Elder Oak Approach Clearing',
+    x: 64,
+    z: 18,
+    radius: 9.5,
+    targetElevation: 6.4,
+  },
+  {
+    id: 'hollowdeep_sentinel_glade',
+    name: 'Hollowdeep Sentinel Clearing',
+    x: 84,
+    z: 8,
+    radius: 11.0,
+    targetElevation: 7.4,
+  },
+];
+
 export const REGIONS: RegionDefinition[] = [
   {
     id: 'oakhaven',

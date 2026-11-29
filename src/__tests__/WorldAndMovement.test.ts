@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { ASSET_MANIFEST, validateAssetManifest } from '../assets/AssetManifest';
 import { PLAYER_CONFIG, WORLD_CONFIG } from '../config/constants';
-import { FUTURE_NPC_ANCHORS, INTERACTABLES, REGIONS, VILLAGE_BUILDINGS } from '../config/worldData';
+import {
+  FUTURE_NPC_ANCHORS,
+  INTERACTABLES,
+  REGIONS,
+  VILLAGE_BUILDINGS,
+  WHISPERWOOD_CLEARINGS,
+} from '../config/worldData';
 import {
   computeCameraRelativeMove,
   computeNextAnimState,
@@ -44,6 +50,12 @@ describe('World, Asset Manifest & Movement Invariants', () => {
     expect(VILLAGE_BUILDINGS.some((b) => b.id === 'ironoak_blacksmith' && b.x === -20 && b.z === 14)).toBe(true);
     expect(VILLAGE_BUILDINGS.some((b) => b.id === 'warden_barracks_interior' && b.kind === 'guardhouse' && b.x === -33.5 && b.z === 36)).toBe(true);
     expect(FUTURE_NPC_ANCHORS.filter((n) => n.regionId === 'oakhaven')).toHaveLength(3);
+
+    // Whisperwood 3 combat clearings (P3-01) have deterministic elevated terrain above water level
+    expect(WHISPERWOOD_CLEARINGS).toHaveLength(3);
+    for (const glade of WHISPERWOOD_CLEARINGS) {
+      expect(getTerrainHeight(glade.x, glade.z)).toBeGreaterThan(3.5);
+    }
   });
 
   it('computes normalized camera-relative movement and shortest angle wraps', () => {

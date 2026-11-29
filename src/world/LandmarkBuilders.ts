@@ -214,6 +214,14 @@ export function buildMossgateRuins(
   addMesh(g, monoPillarGeo, materials.mossyStone, 0, 1.85, 0.8);
   addMesh(g, runeStripGeo, materials.runeGlow, 0, 2.0, 1.15, false, false);
 
+  // Register walkable flagstone sanctuary deck (P0-05 / P3-01: aligns player foot height with slab top Y = baseY + 0.40)
+  collisions.addWalkableDeck({
+    id: 'mossgate_sanctuary_slab',
+    surface: 'stone',
+    contains: (wx, wz) => Math.abs(wx - rx) <= 7.0 && Math.abs(wz - rz) <= 5.5,
+    getHeight: () => baseY + 0.4,
+  });
+
   // Colliders for major pillars & monolith (leaving archways cleanly walkable!)
   collisions.addBox('mossgate_main_left', rx - 2.9, rz - 2.5, 1.8, 1.8, 0, baseY - 1, baseY + 11);
   collisions.addBox('mossgate_main_right', rx + 2.9, rz - 2.5, 1.8, 1.8, 0, baseY - 1, baseY + 11);
