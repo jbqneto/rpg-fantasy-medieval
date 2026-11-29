@@ -1,9 +1,10 @@
 /**
  * Framework-agnostic Real-Time Action RPG Combat & Character Progression Contracts.
  *
- * Intentionally contains interfaces, data schemas, and pure deterministic rules only —
- * active combat AI, enemy spawning, and weapon swings are scheduled for Milestone 2.
+ * Shared definitions and deterministic rules used by the fixed-step encounter.
  */
+
+export const DODGE_DURATION_SEC = 0.32;
 
 export type WeaponKind = 'one_handed_sword' | 'greatsword' | 'bow' | 'staff' | 'shield';
 export type DamageType = 'slashing' | 'piercing' | 'blunt' | 'arcane' | 'fire' | 'frost';
@@ -46,6 +47,9 @@ export interface WeaponDefinition {
   staminaCostHeavy: number;
   reachMeters: number;
   swingDurationSec: number;
+  windupSec: number;
+  activeSec: number;
+  maxVerticalReach: number;
   attachBoneSocket: 'RightHand' | 'LeftHand' | 'BackSocket';
 }
 
@@ -110,6 +114,9 @@ export const STARTER_WEAPONS: Record<string, WeaponDefinition> = {
     staminaCostHeavy: 18,
     reachMeters: 38,
     swingDurationSec: 0.65,
+    windupSec: 0.35,
+    activeSec: 0.08,
+    maxVerticalReach: 38,
     attachBoneSocket: 'BackSocket',
   },
   iron_arming_sword: {
@@ -123,6 +130,9 @@ export const STARTER_WEAPONS: Record<string, WeaponDefinition> = {
     staminaCostHeavy: 24,
     reachMeters: 2.1,
     swingDurationSec: 0.48,
+    windupSec: 0.16,
+    activeSec: 0.10,
+    maxVerticalReach: 1.25,
     attachBoneSocket: 'RightHand',
   },
 };
