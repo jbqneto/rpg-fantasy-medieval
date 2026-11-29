@@ -3,13 +3,13 @@
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "done",
   "phase": "P0",
-  "current_task": "P0-05",
+  "current_task": "P0-06",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "69c82fc",
+  "last_commit": "f4017ca",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:03:11.106Z",
-  "next_action": "Aguardar P0-04 (t19) e P0-Arch-Review (t16) para fechar P0-06",
+  "updated_at": "2026-11-29T21:09:01.572Z",
+  "next_action": "P1-03 (t1b em agent/p1-combat) e P2-01 (t19 layout)",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -42,12 +42,12 @@
       "branch": null
     },
     "P0-04": {
-      "status": "in_progress",
-      "agent": "argon",
-      "last_event": "2026-11-29T21:01:09.965Z",
-      "note": "Delegado para t19 (Gemini 4 Argon): 7 screenshots baseline + metricas reais em docs/visual-references/screenshots/.",
-      "commit": null,
-      "evidence": null,
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:09:01.461Z",
+      "note": "Baseline visual e perf capturadas com ?qa=1.",
+      "commit": "f4017ca",
+      "evidence": "7 screenshots reais em docs/visual-references/screenshots/ + BASELINE_2026-11-29.md (SwiftShader 1280x720, 0 erros, 44-636 draw calls, 218k-270k tris)",
       "tests": null,
       "branch": null
     },
@@ -60,7 +60,17 @@
       "evidence": "Auditoria read-only com sondas em memoria (Rapier WASM + CollisionSystem + builders): 0 P0, 5 bugs P1 reproduzidos com linhas/coordenadas em .hc-comms/to-t8/t1b-P0-05.md",
       "tests": null,
       "branch": null
+    },
+    "P0-06": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:09:01.572Z",
+      "note": "Gate P0 fechado.",
+      "commit": "f4017ca",
+      "evidence": "ADR-007 registrada; P0-01..P0-05 concluidas; P1 e P2-01 desbloqueadas",
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "P0-05 concluida por t1b (gpt-6.2-astra)."
+  "note": "Gate P0 fechado."
 }
