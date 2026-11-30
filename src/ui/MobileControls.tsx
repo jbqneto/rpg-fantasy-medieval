@@ -1,4 +1,4 @@
-import { ArrowUp, DoorOpen, Eye, Footprints } from 'lucide-react';
+import { ArrowUp, DoorOpen, Eye, Footprints, Shield, Swords, Wind } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { InteractableDefinition } from '../config/worldData';
 import { computeJoystickAxes } from './useIsMobileDisplay';
@@ -9,6 +9,9 @@ interface MobileControlsProps {
   onMove: (x: number, z: number) => void;
   onSprintChange: (active: boolean) => void;
   onJump: () => void;
+  onAttack: () => void;
+  onDodge: () => void;
+  onBlockChange: (active: boolean) => void;
   onInteract: () => void;
 }
 
@@ -20,6 +23,9 @@ export function MobileControls({
   onMove,
   onSprintChange,
   onJump,
+  onAttack,
+  onDodge,
+  onBlockChange,
   onInteract,
 }: MobileControlsProps) {
   const stickRef = useRef<HTMLDivElement | null>(null);
@@ -30,14 +36,16 @@ export function MobileControls({
   const [stickActive, setStickActive] = useState(false);
   const [sprinting, setSprinting] = useState(false);
   const [jumpPressed, setJumpPressed] = useState(false);
+  const [blocking, setBlocking] = useState(false);
 
   // Reset virtual inputs if controls unmount (e.g. pausing or opening lore modal)
   useEffect(() => {
     return () => {
       onMove(0, 0);
       onSprintChange(false);
+      onBlockChange(false);
     };
-  }, [onMove, onSprintChange]);
+  }, [onMove, onSprintChange, onBlockChange]);
 
   const handleStickDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.stopPropagation();
@@ -111,6 +119,32 @@ export function MobileControls({
     onInteract();
   };
 
+  const handleAttackDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onAttack();
+  };
+
+  const handleDodgeDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    e.preventDefault();
+    onDodge();
+  };
+
+  const handleBlockDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setBlocking(true);
+    onBlockChange(true);
+  };
+
+  const handleBlockUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    setBlocking(false);
+    onBlockChange(false);
+  };
+
   const isDoor = focusedInteractable?.action === 'toggle_door';
   const interactLabel = isDoor
     ? tavernDoorOpen
@@ -120,7 +154,7 @@ export function MobileControls({
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-15 flex items-end justify-between px-5 pb-6 select-none touch-none"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-15 flex items-end justify-between gap-2 px-3 pb-6 sm:px-5 select-none touch-none"
       style={{
         paddingBottom: 'max(1.5rem, env(safe-area-inset-bottom))',
         paddingLeft: 'max(1.25rem, env(safe-area-inset-left))',
@@ -138,7 +172,7 @@ export function MobileControls({
           onPointerCancel={releaseStick}
           role="application"
           aria-label="Joystick de movimento"
-          className="pointer-events-auto relative flex h-[124px] w-[124px] items-center justify-center rounded-full border touch-none"
+          className="pointer-events-auto relative flex h-[112px] w-[112px] sm:h-[124px] sm:w-[124px] items-center justify-center rounded-full border touch-none"
           style={{
             backgroundColor: stickActive ? 'rgba(14, 16, 21, 0.72)' : 'rgba(14, 16, 21, 0.52)',
             borderColor: stickActive ? 'rgba(216, 163, 74, 0.7)' : 'rgba(218, 197, 158, 0.28)',
@@ -163,8 +197,46 @@ export function MobileControls({
         </div>
       </div>
 
-      {/* RIGHT THUMB: Contextual Interact + Sprint Toggle + Jump */}
-      <div className="pointer-events-none flex flex-col items-end gap-3">
+      {/* RIGHT THUMB: Combat, contextual interact, sprint and jump. */}
+      <div className="pointer-events-none flex flex-col items-end gap-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onPointerDown={handleAttackDown}
+            className="pointer-events-auto flex h-12 w-12 flex-col items-center justify-center rounded-full border border-amber-400/70 bg-amber-700/85 text-white shadow-lg active:scale-95 touch-none"
+            aria-label="Atacar"
+          >
+            <Swords className="h-4 w-4" />
+            <span className="text-[9px]">Atacar</span>
+          </button>
+          <button
+            type="button"
+            onPointerDown={handleBlockDown}
+            onPointerUp={handleBlockUp}
+            onPointerCancel={handleBlockUp}
+            onLostPointerCapture={handleBlockUp}
+            className="pointer-events-auto flex h-12 w-12 flex-col items-center justify-center rounded-full border shadow-lg touch-none"
+            style={{
+              backgroundColor: blocking ? '#d8a34a' : 'rgba(14, 16, 21, 0.84)',
+              borderColor: blocking ? '#f3d18d' : 'rgba(218, 197, 158, 0.4)',
+              color: blocking ? '#15171c' : '#f4efe6',
+            }}
+            aria-label="Segurar para defender"
+            aria-pressed={blocking}
+          >
+            <Shield className="h-4 w-4" />
+            <span className="text-[9px]">Defender</span>
+          </button>
+          <button
+            type="button"
+            onPointerDown={handleDodgeDown}
+            className="pointer-events-auto flex h-12 w-12 flex-col items-center justify-center rounded-full border border-white/35 bg-slate-950/85 text-white shadow-lg active:scale-95 touch-none"
+            aria-label="Esquivar"
+          >
+            <Wind className="h-4 w-4" />
+            <span className="text-[9px]">Esquivar</span>
+          </button>
+        </div>
         {focusedInteractable && (
           <button
             type="button"
@@ -182,7 +254,7 @@ export function MobileControls({
           </button>
         )}
 
-        <div className="flex items-end gap-3">
+        <div className="flex items-end gap-2">
           {/* Sprint Toggle Button */}
           <button
             type="button"
