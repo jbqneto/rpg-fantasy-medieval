@@ -5,6 +5,7 @@ import { loadGamePreferences } from './config/gamePreferences';
 import type { HudSnapshot } from './ui/HudTypes';
 import { HudOverlay } from './ui/HudOverlay';
 import { useDisplayStrategy } from './ui/useDisplayStrategy';
+import { MobileLandscapeGate } from './ui/MobileLandscapeGate';
 
 const INITIAL_HUD: HudSnapshot = {
   gameState: 'loading',
@@ -36,7 +37,7 @@ const INITIAL_HUD: HudSnapshot = {
 export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
-  const strategy = useDisplayStrategy();
+  const { strategy, landscapeRequired } = useDisplayStrategy();
   const [hud, setHud] = useState<HudSnapshot>(() => ({
     ...INITIAL_HUD,
     quality: loadGamePreferences(strategy.defaultQuality).quality,
@@ -52,6 +53,7 @@ export default function App() {
       onToggleHud: () => setDockCollapsed((prev) => !prev),
     }, strategy);
     engineRef.current = engine;
+    engine.setOrientationBlocked(landscapeRequired);
 
     return () => {
       engine.dispose();
@@ -63,6 +65,10 @@ export default function App() {
   useEffect(() => {
     engineRef.current?.setDisplayStrategy(strategy);
   }, [strategy]);
+
+  useEffect(() => {
+    engineRef.current?.setOrientationBlocked(landscapeRequired);
+  }, [landscapeRequired]);
 
   const handleSelectLighting = useCallback((id: LightingPresetId) => {
     engineRef.current?.setLighting(id);
@@ -134,7 +140,7 @@ export default function App() {
       />
 
       {/* Semantic HUD Overlay + Automatic Mobile Touch Controls */}
-      <HudOverlay
+      {!landscapeRequired && <HudOverlay
         hud={hud}
         strategy={strategy}
         dockCollapsed={dockCollapsed}
@@ -153,7 +159,8 @@ export default function App() {
         onVirtualAttack={handleVirtualAttack}
         onVirtualDodge={handleVirtualDodge}
         onVirtualBlock={handleVirtualBlock}
-      />
+      />}
+      {landscapeRequired && <MobileLandscapeGate />}
     </main>
   );
 }
