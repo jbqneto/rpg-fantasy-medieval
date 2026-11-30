@@ -6,6 +6,64 @@ Inspired by the atmospheric exploration, grounded world-building, and sense of d
 
 ---
 
+## Demo jogável — Shadows Over Mossgate
+
+Vertical slice de 15–30 minutos: fale com um morador de Oakhaven, aceite a missão, cruze a Old Arch Bridge, limpe a estrada de Whisperwood, recupere a relíquia em Mossgate Ruins e volte para entregá-la.
+
+- **Guia do jogador (controles e loop completo):** [`docs/PLAYER_GUIDE.md`](./docs/PLAYER_GUIDE.md)
+- **Critérios de aceite e roteiro de QA:** [`docs/production/ACCEPTANCE.md`](./docs/production/ACCEPTANCE.md)
+
+### Instalar e rodar (clone limpo)
+
+Requer [Bun](https://bun.sh) e um navegador com WebGL.
+
+```bash
+bun install --frozen-lockfile
+bun run assets:bootstrap   # baixa os 18 GLBs CC0 selecionados (não ficam no Git)
+bun run dev                # http://localhost:3000
+```
+
+Sem o passo `assets:bootstrap`, o jogo roda com o mundo procedural original.
+
+### Controles
+
+| Ação | Tecla / mouse |
+|---|---|
+| Andar | `W` `A` `S` `D` (ou setas) |
+| Correr | `Shift` |
+| Pular | `Space` |
+| Olhar ao redor | Clique e arraste (clique bloqueia o cursor na câmera) |
+| Zoom | Roda do mouse |
+| Atacar | `F` ou clique esquerdo (com cursor bloqueado) |
+| Bloquear | `R` ou clique direito (segurar) |
+| Esquivar | `Q` |
+| Interagir / porta / loot / diálogo | `E` |
+| Escolher diálogo | `1` `2` `3`, ou setas + `Enter` |
+| Pausar / fechar texto | `Esc` |
+| HUD | `H` |
+| Mudo | `M` |
+
+No menu de pausa: **Resume Exploring**, **Save Game** e **New Game** (apaga o save local).
+
+### Screenshots (capturas reais do jogo)
+
+| Oakhaven — praça | Mossgate Ruins — esqueleto perto das ruínas |
+|---|---|
+| ![Oakhaven, praça](./docs/visual-references/screenshots/2026-11-29-p2-08-02-oakhaven-square.png) | ![Whisperwood, clareira 2](./docs/visual-references/screenshots/2026-11-29-p3-07-07-glade2-pack.png) |
+
+Medições dessas cenas: [`P2_08_CITY_BENCHMARK.md`](./docs/visual-references/screenshots/P2_08_CITY_BENCHMARK.md) e [`P3_07_FOREST_QA.md`](./docs/visual-references/screenshots/P3_07_FOREST_QA.md).
+
+### Limitações conhecidas
+
+- **GPU:** os números de `BASELINE_2026-11-29.md` foram medidos em SwiftShader (WebGL por CPU, headless). Servem para comparar draw calls e triângulos, não para FPS real. Para FPS, use um navegador desktop com aceleração de hardware. No QA de P3-07, o Chromium headed com `--use-gl=angle --use-angle=gl-egl` usou a GPU real; em headless, o mesmo comando cai para SwiftShader.
+- **Questline única:** só existe a missão *Shadows Over Mossgate*. Não há múltiplas missões nem ramificações de história.
+- **Arte em revisão:** o knight e o esqueleto são modelos iniciais da Quaternius, não o direcionamento final (Universal Base Characters e armadura modular). Inspeção visual de rotação, junções de painéis e animação do rig ainda pendente em hardware-alvo.
+- **Combate:** é um protótipo. A espada ainda não está presa a um socket do personagem, não há navmesh e a animação de ataque é básica.
+- **Taverna e ferreiro:** continuam procedurais, para preservar as portas e o interior jogável.
+- **Save:** fica no `localStorage` do navegador. Limpar os dados do site apaga o progresso.
+
+Para o estado de cada critério de aceite, veja [`docs/production/ACCEPTANCE.md`](./docs/production/ACCEPTANCE.md).
+
 ## Implemented Milestone 1 Features
 
 - **Cohesive Traversable Fantasy Region (`Vale of Eldermere`)**:
@@ -97,20 +155,23 @@ the desired Universal Base Characters + modular armor final art direction.
 ## Setup & Commands
 
 ```bash
-# Install dependencies
-npm install
+# Install dependencies (frozen lockfile for a clean clone)
+bun install --frozen-lockfile
+
+# Download the 18 CC0 GLBs (optional; see "Demo jogável")
+bun run assets:bootstrap
 
 # Run development server (http://localhost:3000)
-npm run dev
+bun run dev
 
 # Run TypeScript typecheck
-npm run lint
+bun run lint
 
 # Run Vitest unit test suite
-npm test
+bun run test
 
 # Build production bundle
-npm run build
+bun run build
 ```
 
 ---
