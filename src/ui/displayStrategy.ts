@@ -44,3 +44,15 @@ export function resolveDisplayStrategy(probe: MobileDisplayProbe): DisplayStrate
     ? MOBILE_DISPLAY_STRATEGY
     : DESKTOP_DISPLAY_STRATEGY;
 }
+
+/**
+ * Mobile gameplay requires a horizontal viewport. Do not rely on
+ * screen.orientation.lock(): browsers can deny it outside fullscreen/PWA.
+ * Desktop (including a narrow mouse-only window) is never orientation-locked.
+ */
+export function requiresMobileLandscape(
+  probe: MobileDisplayProbe,
+  strategy: DisplayStrategy = resolveDisplayStrategy(probe),
+): boolean {
+  return strategy.id === 'mobile' && probe.height > probe.width;
+}
