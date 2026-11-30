@@ -205,7 +205,12 @@ export function HudOverlay({
       </div>
 
       {/* UPPER-CENTER REGION DISCOVERY BANNER */}
-      <div className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 text-center px-4">
+      {/* Drops below the enemy HP bar (top-28) while a fight is on so it never covers it. */}
+      <div
+        className={`pointer-events-none fixed left-1/2 -translate-x-1/2 text-center px-4 ${
+          hud.combat.enemyAlive && hud.combat.enemyEngaged ? 'top-44' : 'top-20'
+        }`}
+      >
         <div
           className="transition-all duration-300"
           style={{

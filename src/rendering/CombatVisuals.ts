@@ -4,6 +4,8 @@ import { fitModelToBounds, repairInvisibleMaskMaterials } from '../assets/ModelP
 import type { EnemyPresentation, LootPresentation } from '../combat/CombatSystem';
 
 const SPARK_COUNT = 24;
+const RECOIL_SEC = 0.16;
+const DUST_SEC = 0.6;
 const ENEMY_WINDUP_SEC = 0.48; // Skeleton archetype windup length
 // shortcut: assumes Skeleton_Attack's impact sits at ~55% of the clip; tune if the swing looks early/late.
 const ENEMY_ATTACK_IMPACT_FRACTION = 0.55;
@@ -72,6 +74,9 @@ interface EnemyView {
   gait: number;
   prevX: number;
   prevZ: number;
+  /** Seconds left of the knock-back recoil after a player hit. */
+  recoil: number;
+  wasDead: boolean;
 }
 
 /**
@@ -91,6 +96,9 @@ export class CombatVisuals {
   private readonly sparkVelocities = new Float32Array(SPARK_COUNT * 3);
   private readonly sparkMaterial: THREE.PointsMaterial;
   private sparkLife = 0;
+  private readonly dustRing: THREE.Mesh;
+  private readonly dustMaterial: THREE.MeshBasicMaterial;
+  private dustLife = 0;
   private slashTime = 0;
   private elapsed = 0;
 
@@ -140,7 +148,15 @@ export class CombatVisuals {
     this.sparks.frustumCulled = false;
     this.sparks.visible = false;
 
-    scene.add(this.swordSlash, this.sparks);
+    // Single pooled ground ring for death dust; deaths rarely overlap.
+    this.dustMaterial = new THREE.MeshBasicMaterial({
+      color: 0x9c8a6a, transparent: true, opacity: 0, depthWrite: false,
+    });
+    this.materials.push(this.dustMaterial);
+    this.dustRing = new THREE.Mesh(this.shared.ring, this.dustMaterial);
+    this.dustRing.visible = false;
+
+    scene.add(this.swordSlash, this.sparks, this.dustRing);
     for (const enemy of enemies) this.sync(this.views.get(enemy.id)!, enemy);
   }
 
@@ -218,7 +234,7 @@ export class CombatVisuals {
       id: enemy.id, visual: enemy.visual, group, procedural, ring, ringMaterial,
       flash: new EmissiveFlash(procedural), stalker, mixer: null, actions: new Map(),
       activeAnimation: '', attackRemaining: 0, deathHold: 0, telegraphTime: 0, gait: 0,
-      prevX: enemy.x, prevZ: enemy.z,
+      prevX: enemy.x, prevZ: enemy.z, recoil: 0, wasDead: enemy.dead,
     };
   }
 
@@ -279,25 +295,44 @@ export class CombatVisuals {
   enemyHit(enemyId: string, x: number, y: number, z: number): void {
     const view = this.views.get(enemyId);
     view?.flash.trigger(0xb01818, 0.22);
+    if (view) view.recoil = RECOIL_SEC;
     this.burstSparks(x, y + (view?.visual === 'briar_stalker' ? 0.8 : 1.1), z, 0xffc070);
   }
 
   /** Enemy strike landed on the hero; blocked hits spark without the red flash. */
   heroHit(position: THREE.Vector3, blocked: boolean): void {
     if (!blocked) this.heroFlash?.trigger(0xa01010, 0.25);
-    this.burstSparks(position.x, position.y + 1.15, position.z, blocked ? 0xfff0b0 : 0xff5030);
+    // Blocks read as a bright steel clash: bigger, faster sparks.
+    this.burstSparks(position.x, position.y + 1.15, position.z, blocked ? 0xfff0b0 : 0xff5030, blocked ? 1.5 : 1);
   }
 
-  private burstSparks(x: number, y: number, z: number, hex: number): void {
+  private burstSparks(x: number, y: number, z: number, hex: number, intensity = 1): void {
+    this.sparkMaterial.size = 0.09 * intensity;
     for (let i = 0; i < SPARK_COUNT; i++) {
       this.sparkPositions.set([x, y, z], i * 3);
       const angle = Math.random() * Math.PI * 2;
-      const speed = 1.5 + Math.random() * 2.5;
+      const speed = (1.5 + Math.random() * 2.5) * intensity;
       this.sparkVelocities.set([Math.cos(angle) * speed, 1 + Math.random() * 2.5, Math.sin(angle) * speed], i * 3);
     }
     this.sparkMaterial.color.setHex(hex);
     this.sparkLife = 0.35;
     this.sparks.visible = true;
+  }
+
+  private deathBurst(state: EnemyPresentation): void {
+    this.burstSparks(state.x, state.y + 0.5, state.z, 0xb8a27a, 0.8);
+    this.dustRing.position.set(state.x, state.y + 0.05, state.z);
+    this.dustLife = DUST_SEC;
+    this.dustRing.visible = true;
+  }
+
+  private updateDust(dt: number): void {
+    if (this.dustLife <= 0) return;
+    this.dustLife = Math.max(0, this.dustLife - dt);
+    const t = 1 - this.dustLife / DUST_SEC;
+    this.dustRing.scale.setScalar(0.5 + t * 1.8);
+    this.dustMaterial.opacity = 0.45 * (1 - t);
+    this.dustRing.visible = this.dustLife > 0;
   }
 
   private updateSparks(dt: number): void {
@@ -384,6 +419,16 @@ export class CombatVisuals {
       view.prevX = state.x;
       view.prevZ = state.z;
       this.sync(view, state);
+      if (view.recoil > 0) {
+        // Brief shove away from the facing direction plus a squash: sells the hit without physics.
+        view.recoil = Math.max(0, view.recoil - dt);
+        const k = Math.sin((view.recoil / RECOIL_SEC) * Math.PI);
+        view.group.position.x -= Math.sin(state.yaw) * 0.16 * k;
+        view.group.position.z -= Math.cos(state.yaw) * 0.16 * k;
+        view.group.scale.set(1 + 0.05 * k, 1 - 0.07 * k, 1 + 0.05 * k);
+      }
+      if (state.dead && !view.wasDead) this.deathBurst(state);
+      view.wasDead = state.dead;
       view.telegraphTime = state.telegraphing ? view.telegraphTime + dt : 0;
       view.ring.visible = state.telegraphing;
       if (state.telegraphing) {
@@ -396,6 +441,7 @@ export class CombatVisuals {
     this.syncLoot(loot);
     this.heroFlash?.update(dt);
     this.updateSparks(dt);
+    this.updateDust(dt);
     this.slashTime = Math.max(0, this.slashTime - dt);
     if (this.slashTime === 0) this.swordSlash.visible = false;
   }
@@ -438,6 +484,7 @@ export class CombatVisuals {
     this.lootViews.clear();
     this.swordSlash.removeFromParent();
     this.sparks.removeFromParent();
+    this.dustRing.removeFromParent();
     for (const geometry of this.geometries) geometry.dispose();
     for (const material of this.materials) material.dispose();
   }

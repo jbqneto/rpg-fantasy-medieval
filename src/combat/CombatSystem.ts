@@ -329,7 +329,7 @@ export class CombatSystem {
     }
 
     const insideLeash = Math.hypot(player.x - enemy.spawn.x, player.z - enemy.spawn.z) <= archetype.leashRadiusMeters;
-    const range = enemy.engaged ? archetype.leashRadiusMeters : archetype.aggroRadiusMeters;
+    const range = enemy.engaged ? archetype.leashRadiusMeters : enemy.def.aggroRadiusMeters ?? archetype.aggroRadiusMeters;
     enemy.engaged = insideLeash && player.x >= SAFE_ZONE_MIN_X && enemy.distance < range;
     if (!enemy.engaged) {
       enemy.state = 'idle';

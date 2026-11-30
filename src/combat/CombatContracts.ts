@@ -167,8 +167,9 @@ export const FUTURE_ENEMY_ARCHETYPES: EnemyArchetypeContract[] = [
     id: 'briar_stalker',
     displayName: 'Briar Stalker',
     assetManifestId: 'procedural_briar_stalker',
-    aggroRadiusMeters: 12,
-    leashRadiusMeters: 22,
+    // P3-07: aggro 12 / leash 22 dragged the Glade 1 stalker (11.5 m away) into the Glade 2 pack.
+    aggroRadiusMeters: 10,
+    leashRadiusMeters: 14,
     attributes: { strength: 8, agility: 16, endurance: 5, intellect: 2, willpower: 4, vitality: 3 },
     armorRating: 6,
     lootTableId: 'whisperwood_beast',
@@ -214,6 +215,8 @@ export interface EncounterDefinition {
   z: number;
   /** Contextual drop for this spot; dropped once per playthrough. */
   lootItemId: string;
+  /** Overrides the archetype aggro radius when a spawn sits close to another pack. */
+  aggroRadiusMeters?: number;
 }
 
 /** Enemies never path west of this x: Oakhaven, Old Arch Bridge and the road are safe. */
@@ -224,7 +227,8 @@ export const WHISPERWOOD_ENCOUNTERS: EncounterDefinition[] = [
   { id: 'glade1_stalker', encounterId: 'whisperwood_glade_1', archetypeId: 'briar_stalker', x: 52, z: 20, lootItemId: 'healing_draught' },
   { id: 'glade2_stalker', encounterId: 'whisperwood_glade_2', archetypeId: 'briar_stalker', x: 63, z: 16.5, lootItemId: 'briar_pelt' },
   { id: 'glade2_skeleton', encounterId: 'whisperwood_glade_2', archetypeId: 'hollowdeep_skeleton_guard', x: 65.5, z: 19.5, lootItemId: 'relic_iron' },
-  { id: 'mossgate_skeleton', encounterId: 'mossgate_ruins', archetypeId: 'hollowdeep_skeleton_guard', x: 74, z: 14, lootItemId: 'mossgate_shard' },
+  // (73.4, 14): (74, 14) started 0.3 m inside a ruin collider. Aggro 8 keeps it out of the Glade 2 pack 9.6 m away.
+  { id: 'mossgate_skeleton', encounterId: 'mossgate_ruins', archetypeId: 'hollowdeep_skeleton_guard', x: 73.4, z: 14, lootItemId: 'mossgate_shard', aggroRadiusMeters: 8 },
   { id: 'glade3_guard', encounterId: 'whisperwood_glade_3', archetypeId: 'hollowdeep_skeleton_guard', x: 86, z: 12, lootItemId: 'relic_iron' },
 ];
 
