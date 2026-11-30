@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
+  AUDIO_CONFIG,
   LIGHTING_PRESETS,
   LightingPreset,
   LightingPresetId,
@@ -25,6 +26,9 @@ export class LightingSystem {
   private shadowFrustumSize = 68;
   private fogScale = 1.0;
   private tmpColor = new THREE.Color();
+  private gradeColor = new THREE.Color();
+  /** 0 = open/town (warm), 1 = deep Whisperwood (cool canopy). Smoothed. */
+  private forestWeight = 0;
 
   constructor(
     scene: THREE.Scene,
@@ -214,20 +218,26 @@ export class LightingSystem {
   ): void {
     const alpha = 1 - Math.exp(-dt * 2.8);
 
+    // Regional grade on top of the preset: warm Oakhaven vs cool, shaded Whisperwood.
+    // Pure per-frame colour math, no extra passes.
+    const forestDist = Math.hypot(playerPos.x - AUDIO_CONFIG.FOREST_CENTER.x, playerPos.z - AUDIO_CONFIG.FOREST_CENTER.z);
+    const targetForest = 1 - THREE.MathUtils.smoothstep(forestDist, AUDIO_CONFIG.FOREST_RADIUS - 22, AUDIO_CONFIG.FOREST_RADIUS + 6);
+    this.forestWeight = THREE.MathUtils.lerp(this.forestWeight, targetForest, 1 - Math.exp(-dt * 1.5));
+    const w = this.forestWeight;
+    const grade = (hex: number, forestTint: number, forestK: number, townTint: number, townK: number) =>
+      this.gradeColor.setHex(hex).lerp(this.tmpColor.setHex(forestTint), forestK * w).lerp(this.tmpColor.setHex(townTint), townK * (1 - w));
+
     // Smoothly interpolate sun direction & lighting atmosphere
     this.currentSunDir.lerp(this.targetSunDir, alpha).normalize();
-    this.tmpColor.setHex(this.targetPreset.sunColor);
-    this.sunLight.color.lerp(this.tmpColor, alpha);
+    this.sunLight.color.lerp(grade(this.targetPreset.sunColor, 0xcfe6d8, 0.45, 0xffb260, 0.2), alpha);
     this.sunLight.intensity = THREE.MathUtils.lerp(
       this.sunLight.intensity,
-      this.targetPreset.sunIntensity,
+      this.targetPreset.sunIntensity * (1 - 0.18 * w + 0.05 * (1 - w)),
       alpha,
     );
 
-    this.tmpColor.setHex(this.targetPreset.hemiSkyColor);
-    this.hemiLight.color.lerp(this.tmpColor, alpha);
-    this.tmpColor.setHex(this.targetPreset.hemiGroundColor);
-    this.hemiLight.groundColor.lerp(this.tmpColor, alpha);
+    this.hemiLight.color.lerp(grade(this.targetPreset.hemiSkyColor, 0x5fa88a, 0.6, 0xc9b89a, 0.15), alpha);
+    this.hemiLight.groundColor.lerp(grade(this.targetPreset.hemiGroundColor, 0x24402a, 0.6, 0x7a5a32, 0.3), alpha);
     this.hemiLight.intensity = THREE.MathUtils.lerp(
       this.hemiLight.intensity,
       this.targetPreset.hemiIntensity,
@@ -238,18 +248,17 @@ export class LightingSystem {
     this.rimLight.color.lerp(this.tmpColor, alpha);
     this.rimLight.intensity = THREE.MathUtils.lerp(
       this.rimLight.intensity,
-      this.targetPreset.rimIntensity,
+      this.targetPreset.rimIntensity + 0.12 * w,
       alpha,
     );
 
     // Fog & exposure
-    this.tmpColor.setHex(this.targetPreset.fogColor);
-    this.fog.color.lerp(this.tmpColor, alpha);
-    const targetFogDensity = this.targetPreset.fogDensity * this.fogScale;
+    this.fog.color.lerp(grade(this.targetPreset.fogColor, 0x86a596, 0.55, 0xeec08a, 0.15), alpha);
+    const targetFogDensity = this.targetPreset.fogDensity * this.fogScale * (1 + 0.3 * w);
     this.fog.density = THREE.MathUtils.lerp(this.fog.density, targetFogDensity, alpha);
     renderer.toneMappingExposure = THREE.MathUtils.lerp(
       renderer.toneMappingExposure,
-      this.targetPreset.exposure,
+      this.targetPreset.exposure * (1 - 0.07 * w + 0.03 * (1 - w)),
       alpha,
     );
 

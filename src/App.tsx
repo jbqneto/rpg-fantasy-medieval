@@ -23,6 +23,7 @@ const INITIAL_HUD: HudSnapshot = {
   bannerRegion: null,
   focusedInteractable: null,
   activeLore: null,
+  dialogue: null,
   cameraYaw: 0,
   landmarks: [],
   pointerLocked: false,
@@ -61,7 +62,7 @@ export default function App() {
     };
   }, []);
 
-  // Keep the WebGL engine mounted while orientation/input capabilities change.
+  // Do not recreate the WebGL engine on orientation/viewport changes.
   useEffect(() => {
     engineRef.current?.setDisplayStrategy(strategy);
   }, [strategy]);
@@ -94,12 +95,24 @@ export default function App() {
     engineRef.current?.closeLore();
   }, []);
 
+  const handleDialogueChoice = useCallback((index: number) => {
+    engineRef.current?.chooseDialogue(index);
+  }, []);
+
   const handlePause = useCallback(() => {
     engineRef.current?.pauseGame();
   }, []);
 
   const handleResume = useCallback(() => {
     engineRef.current?.resumeGame();
+  }, []);
+
+  const handleSaveGame = useCallback(() => {
+    engineRef.current?.saveGame(false);
+  }, []);
+
+  const handleNewGame = useCallback(() => {
+    engineRef.current?.resetNewGame();
   }, []);
 
   const handleVirtualMove = useCallback((x: number, z: number) => {
@@ -151,8 +164,11 @@ export default function App() {
         onToggleAudio={handleToggleAudio}
         onInspect={handleInspect}
         onCloseLore={handleCloseLore}
+        onDialogueChoice={handleDialogueChoice}
         onPause={handlePause}
         onResume={handleResume}
+        onSaveGame={handleSaveGame}
+        onNewGame={handleNewGame}
         onVirtualMove={handleVirtualMove}
         onVirtualSprint={handleVirtualSprint}
         onVirtualJump={handleVirtualJump}

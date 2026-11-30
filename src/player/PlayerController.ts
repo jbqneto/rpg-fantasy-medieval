@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { DODGE_DURATION_SEC } from '../combat/CombatContracts';
 import {
   PLAYER_CONFIG,
   PlayerAnimState,
@@ -101,7 +102,7 @@ export class PlayerController {
     } else {
       this.dodgeDirection.set(Math.sin(this.facingYaw), 0, Math.cos(this.facingYaw));
     }
-    this.dodgeRemaining = 0.32;
+    this.dodgeRemaining = DODGE_DURATION_SEC;
   }
 
   /**

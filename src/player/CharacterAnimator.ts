@@ -8,6 +8,9 @@ export type CharacterAnimState =
   | 'falling'
   | 'landing';
 
+/** One-shot combat clips that temporarily replace locomotion. */
+export type CharacterOverride = 'attack' | 'dodge' | 'death';
+
 /**
  * Three.js AnimationMixer-driven character animation state machine with smooth crossfading.
  * Supports both procedural keyframe AnimationClips on the Hooded Ranger rig AND external
@@ -18,8 +21,8 @@ export class CharacterAnimator {
   private actions = new Map<CharacterAnimState, THREE.AnimationAction>();
   private currentState: CharacterAnimState = 'idle';
   private landingTimer = 0;
-  private attackAction: THREE.AnimationAction | null = null;
-  private attackRemaining = 0;
+  private overrideActions = new Map<CharacterOverride, THREE.AnimationAction>();
+  private override: CharacterOverride | null = null;
 
   constructor(root: THREE.Object3D, externalClips?: THREE.AnimationClip[]) {
     this.mixer = new THREE.AnimationMixer(root);
@@ -50,11 +53,15 @@ export class CharacterAnimator {
       this.actions.set(state, action);
     }
 
-    const attackClip = externalClips?.find((clip) => /sword.*attack|attack|slash|swing/i.test(clip.name));
-    if (attackClip) {
-      this.attackAction = this.mixer.clipAction(attackClip);
-      this.attackAction.loop = THREE.LoopOnce;
-      this.attackAction.clampWhenFinished = true;
+    if (externalClips && externalClips.length > 0) {
+      const overrides = this.mapOverrideClips(externalClips);
+      for (const [kind, clip] of Object.entries(overrides) as [CharacterOverride, THREE.AnimationClip][]) {
+        if (!clip) continue;
+        const action = actionFor(clip);
+        action.loop = THREE.LoopOnce;
+        action.clampWhenFinished = true;
+        this.overrideActions.set(kind, action);
+      }
     }
 
     const idleAction = this.actions.get('idle');
@@ -67,22 +74,35 @@ export class CharacterAnimator {
     return this.currentState;
   }
 
-  /** Play an imported one-shot sword swing while retaining locomotion state. */
-  triggerAttack(): boolean {
-    if (!this.attackAction || this.attackRemaining > 0) return false;
-    this.attackRemaining = this.attackAction.getClip().duration;
-    this.actions.get(this.currentState)?.fadeOut(0.07);
-    this.attackAction.reset().fadeIn(0.07).play();
-    return true;
+  /**
+   * Mirror the gameplay action: play a one-shot stretched to `durationSec` (so swing
+   * and hit timing match CombatSystem), or return to locomotion with `null`.
+   * Packs without the clip keep locomotion.
+   */
+  setOverride(kind: CharacterOverride | null, durationSec?: number): void {
+    if (kind && !this.overrideActions.has(kind)) kind = null;
+    if (kind === this.override) return;
+    const prev = this.override ? this.overrideActions.get(this.override) : this.actions.get(this.currentState);
+    const next = kind ? this.overrideActions.get(kind) : this.actions.get(this.currentState);
+    this.override = kind;
+    if (!next) return;
+    if (kind) next.timeScale = durationSec ? next.getClip().duration / durationSec : 1;
+    next.reset().fadeIn(0.08).play();
+    if (prev && prev !== next) prev.fadeOut(0.08);
   }
 
   triggerLanding(): void {
+    if (this.override) return;
     this.landingTimer = 0.22;
     this.transitionTo('landing', 0.08);
   }
 
   setState(next: CharacterAnimState, speedScale = 1.0): void {
-    if (this.attackRemaining > 0) return;
+    if (this.override) {
+      // Track locomotion silently so the override fades back into the right clip.
+      this.currentState = next;
+      return;
+    }
     if (this.landingTimer > 0 && next === 'idle') {
       return;
     }
@@ -104,16 +124,9 @@ export class CharacterAnimator {
   }
 
   update(dt: number): void {
-    if (this.attackRemaining > 0) {
-      this.attackRemaining = Math.max(0, this.attackRemaining - dt);
-      if (this.attackRemaining === 0) {
-        this.attackAction?.fadeOut(0.15);
-        this.actions.get(this.currentState)?.reset().fadeIn(0.15).play();
-      }
-    }
     if (this.landingTimer > 0) {
       this.landingTimer -= dt;
-      if (this.landingTimer <= 0 && this.currentState === 'landing') {
+      if (this.landingTimer <= 0 && this.currentState === 'landing' && !this.override) {
         this.transitionTo('idle', 0.18);
       }
     }
@@ -144,15 +157,29 @@ export class CharacterAnimator {
   ): Partial<Record<CharacterAnimState, THREE.AnimationClip>> {
     const find = (patterns: RegExp[]): THREE.AnimationClip | undefined =>
       clips.find((c) => patterns.some((p) => p.test(c.name)));
+    const named = (...names: string[]) => findNamedClip(clips, names);
 
-    const idle = find([/idle/i, /stand/i]) ?? clips[0];
-    const walk = find([/walk/i]) ?? idle;
-    const run = find([/run/i, /sprint/i]) ?? walk;
-    const jumpStart = find([/jump.*start/i, /jump/i]) ?? run;
+    // Exact Quaternius knight names first ("sword" variants hold the blade upright);
+    // regexes keep other packs working.
+    const idle = named('Idle_swordRight', 'Idle') ?? find([/idle/i, /stand/i]) ?? clips[0];
+    const walk = named('Walking') ?? find([/walk/i]) ?? idle;
+    const run = named('Run_swordRight', 'Run') ?? find([/run/i, /sprint/i]) ?? walk;
+    const jumpStart = named('Jump') ?? find([/jump.*start/i, /jump/i]) ?? run;
     const falling = find([/fall/i, /jump.*idle/i, /air/i]) ?? jumpStart;
     const landing = find([/land/i]) ?? idle;
 
     return { idle, walk, run, jumpStart, falling, landing };
+  }
+
+  private mapOverrideClips(
+    clips: THREE.AnimationClip[],
+  ): Partial<Record<CharacterOverride, THREE.AnimationClip>> {
+    const find = (pattern: RegExp) => clips.find((c) => pattern.test(c.name));
+    return {
+      attack: findNamedClip(clips, ['Run_swordAttack']) ?? find(/sword.*attack|attack|slash|swing/i),
+      dodge: findNamedClip(clips, ['Roll_sword', 'Roll']) ?? find(/roll|dodge/i),
+      death: findNamedClip(clips, ['Death']) ?? find(/death|die/i),
+    };
   }
 
   private buildProceduralRangerClips(): Record<CharacterAnimState, THREE.AnimationClip> {
@@ -248,4 +275,13 @@ export class CharacterAnimator {
     this.mixer.stopAllAction();
     this.actions.clear();
   }
+}
+
+/** Match the last `|` segment of glTF clip names ("HumanArmature|HumanArmature|Idle"). */
+function findNamedClip(clips: THREE.AnimationClip[], names: string[]): THREE.AnimationClip | undefined {
+  for (const name of names) {
+    const clip = clips.find((c) => c.name.split('|').pop() === name);
+    if (clip) return clip;
+  }
+  return undefined;
 }

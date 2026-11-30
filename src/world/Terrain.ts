@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SurfaceType, WORLD_CONFIG } from '../config/constants';
-import { ROAD_SPLINES } from '../config/worldData';
+import { ROAD_SPLINES, WHISPERWOOD_CLEARINGS } from '../config/worldData';
 
 // Fast deterministic 2D value noise + fBM
 function hash2(ix: number, iz: number): number {
@@ -227,11 +227,19 @@ export function getTerrainHeight(x: number, z: number): number {
     h = h * (1 - overlookBlend * 0.78) + overlookTarget * (overlookBlend * 0.78);
   }
 
-  // 8. Whisperwood & Mossgate Ruins clearing at (72, 16)
+  // 8. Whisperwood & Mossgate Ruins clearing at (72, 16) + 3 Whisperwood combat clearings (P3-01)
   const ruinsDist = Math.hypot(x - 72, z - 16);
   const ruinsFlat = 1 - smoothstep(10, 22, ruinsDist);
   if (ruinsFlat > 0.001) {
     h = h * (1 - ruinsFlat * 0.82) + 7.2 * (ruinsFlat * 0.82);
+  }
+  for (let i = 0; i < WHISPERWOOD_CLEARINGS.length; i++) {
+    const glade = WHISPERWOOD_CLEARINGS[i];
+    const gDist = Math.hypot(x - glade.x, z - glade.z);
+    const gFlat = 1 - smoothstep(glade.radius * 0.58, glade.radius * 1.35, gDist);
+    if (gFlat > 0.001) {
+      h = h * (1 - gFlat * 0.72) + glade.targetElevation * (gFlat * 0.72);
+    }
   }
 
   // 9. Sunken Watch lakeside promontory at (-36, -26)

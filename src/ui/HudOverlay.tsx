@@ -8,7 +8,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CAMERA_CONFIG,
   LIGHTING_PRESETS,
@@ -17,7 +17,7 @@ import {
   QualityPresetId,
   WORLD_CONFIG,
 } from '../config/constants';
-import type { HudSnapshot } from './HudTypes';
+import type { DialogueView, HudSnapshot } from './HudTypes';
 import { CombatHud } from './CombatHud';
 import { CompassBar } from './CompassBar';
 import { MobileControls } from './MobileControls';
@@ -34,8 +34,11 @@ interface HudOverlayProps {
   onToggleAudio: () => void;
   onInspect: () => void;
   onCloseLore: () => void;
+  onDialogueChoice: (index: number) => void;
   onPause: () => void;
   onResume: () => void;
+  onSaveGame?: () => void;
+  onNewGame?: () => void;
   onVirtualMove: (x: number, z: number) => void;
   onVirtualSprint: (active: boolean) => void;
   onVirtualJump: () => void;
@@ -58,8 +61,11 @@ export function HudOverlay({
   onToggleAudio,
   onInspect,
   onCloseLore,
+  onDialogueChoice,
   onPause,
   onResume,
+  onSaveGame,
+  onNewGame,
   onVirtualMove,
   onVirtualSprint,
   onVirtualJump,
@@ -69,13 +75,24 @@ export function HudOverlay({
 }: HudOverlayProps) {
   const [showControls, setShowControls] = useState(false);
   const isMobile = strategy.id === 'mobile';
+  const inModal = hud.gameState !== 'playing' || !!hud.activeLore || !!hud.dialogue;
+
+  // Back to gameplay: drop focus from the HUD button that opened/closed a modal so
+  // Enter/Space can't re-trigger it and the keyboard goes back to the game.
+  useEffect(() => {
+    if (!inModal && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+    }
+  }, [inModal]);
 
   const interactPromptText = hud.focusedInteractable
     ? hud.focusedInteractable.action === 'toggle_door'
       ? hud.tavernDoorOpen
         ? 'Close Tavern Door'
         : 'Open Tavern Door'
-      : `Inspect ${hud.focusedInteractable.label}`
+      : hud.focusedInteractable.category === 'NPC'
+        ? `Talk to ${hud.focusedInteractable.label}`
+        : `Inspect ${hud.focusedInteractable.label}`
     : '';
 
   return (
@@ -102,9 +119,7 @@ export function HudOverlay({
       >
         <div className={isMobile ? "pointer-events-none min-w-0 max-w-[53vw]" : "pointer-events-none min-w-0"}>
           <h1
-            className={isMobile
-              ? "font-display text-xs font-semibold tracking-wide truncate"
-              : "font-display text-sm sm:text-lg font-semibold tracking-wide whitespace-nowrap"}
+            className={isMobile ? "font-display text-xs font-semibold tracking-wide truncate" : "font-display text-sm sm:text-lg font-semibold tracking-wide whitespace-nowrap"}
             style={{
               color: 'var(--hud-text)',
               textShadow: '0 2px 10px rgba(0,0,0,0.75)',
@@ -113,9 +128,7 @@ export function HudOverlay({
             {WORLD_CONFIG.NAME}
           </h1>
           <div
-            className={isMobile
-              ? "mt-0.5 flex min-w-0 items-center text-[10px]"
-              : "mt-0.5 flex items-center gap-2 text-[11px] sm:text-xs whitespace-nowrap"}
+            className={isMobile ? "mt-0.5 flex min-w-0 items-center text-[10px]" : "mt-0.5 flex items-center gap-2 text-[11px] sm:text-xs whitespace-nowrap"}
             style={{
               color: 'var(--hud-muted)',
               textShadow: '0 1px 6px rgba(0,0,0,0.85)',
@@ -129,6 +142,11 @@ export function HudOverlay({
               </>
             )}
           </div>
+          {isMobile && hud.quest && (
+            <p className="mt-0.5 max-w-full truncate text-[10px] text-amber-200/90" title={hud.quest.objectiveText}>
+              {hud.quest.objectiveText}
+            </p>
+          )}
         </div>
 
         {strategy.showCompass && (
@@ -149,7 +167,7 @@ export function HudOverlay({
                 borderColor: 'var(--hud-border)',
                 color: hud.audioMuted ? 'var(--hud-muted)' : 'var(--hud-text)',
               }}
-              aria-label={hud.audioMuted ? 'Ativar áudio' : 'Silenciar áudio'}
+              aria-label={hud.audioMuted ? 'Unmute audio' : 'Mute audio'}
             >
               {hud.audioMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
@@ -162,19 +180,61 @@ export function HudOverlay({
                 borderColor: 'var(--hud-border)',
                 color: 'var(--hud-text)',
               }}
-              aria-label="Abrir menu e opções"
+              aria-label="Open menu and options"
             >
               <Pause className="h-3.5 w-3.5" />
               <span>Menu</span>
             </button>
           </div>
         ) : (
-          <div className="hidden md:block w-[180px] shrink-0" />
+          <div className="hidden md:flex flex-col items-end gap-1.5 w-[240px] shrink-0">
+            {hud.quest && (
+              <div
+                className="rounded-md border px-3 py-2 text-right backdrop-blur-sm"
+                style={{
+                  backgroundColor: 'var(--hud-surface)',
+                  borderColor:
+                    hud.quest.phase === 'ready_to_turn_in'
+                      ? 'rgba(216, 163, 74, 0.7)'
+                      : 'var(--hud-border)',
+                }}
+              >
+                <div
+                  className="text-[10px] uppercase tracking-widest font-semibold"
+                  style={{ color: 'var(--hud-accent)' }}
+                >
+                  {hud.quest.title}
+                </div>
+                <div className="mt-0.5 text-xs leading-snug" style={{ color: 'var(--hud-text)' }}>
+                  {hud.quest.objectiveText}
+                </div>
+              </div>
+            )}
+            {hud.saveNotice && (
+              <div
+                className="rounded-md border px-2.5 py-1 text-[11px] font-medium"
+                style={{
+                  backgroundColor: 'var(--hud-surface-strong)',
+                  borderColor: 'rgba(216, 163, 74, 0.45)',
+                  color: 'var(--hud-accent)',
+                }}
+              >
+                {hud.saveNotice}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
       {/* UPPER-CENTER REGION DISCOVERY BANNER */}
-      <div className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 text-center px-4">
+      {/* Drops below the enemy HP bar (top-28) while a fight is on so it never covers it. */}
+      <div
+        className={`pointer-events-none fixed left-1/2 -translate-x-1/2 text-center px-4 ${
+          hud.combat.enemyAlive && hud.combat.enemyEngaged
+            ? (isMobile ? 'top-56' : 'top-44')
+            : (isMobile ? 'top-40' : 'top-20')
+        }`}
+      >
         <div
           className="transition-all duration-300"
           style={{
@@ -286,6 +346,7 @@ export function HudOverlay({
                         key={id}
                         type="button"
                         onClick={() => onSelectLighting(id)}
+                        aria-pressed={active}
                         className="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap"
                         style={{
                           backgroundColor: active ? 'var(--hud-accent)' : 'transparent',
@@ -309,6 +370,7 @@ export function HudOverlay({
                         key={id}
                         type="button"
                         onClick={() => onSelectQuality(id)}
+                        aria-pressed={active}
                         className="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap"
                         style={{
                           backgroundColor: active ? 'rgba(244, 239, 230, 0.16)' : 'transparent',
@@ -396,13 +458,41 @@ export function HudOverlay({
               </div>
             )}
 
-            <div className="mt-6 flex items-center justify-between">
-              <span className="text-xs" style={{ color: 'var(--hud-muted)' }}>
-                {isMobile ? 'Toque para voltar ao jogo' : 'Press Esc to resume'}
-              </span>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {onSaveGame && (
+                  <button
+                    type="button"
+                    onClick={onSaveGame}
+                    className="px-3 py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--hud-surface)',
+                      borderColor: 'var(--hud-border)',
+                      color: 'var(--hud-text)',
+                    }}
+                  >
+                    Save Game
+                  </button>
+                )}
+                {onNewGame && (
+                  <button
+                    type="button"
+                    onClick={onNewGame}
+                    className="px-3 py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--hud-surface)',
+                      borderColor: 'var(--hud-border)',
+                      color: 'var(--hud-muted)',
+                    }}
+                  >
+                    New Game
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={onResume}
+                autoFocus
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap"
                 style={{
                   backgroundColor: 'var(--hud-accent)',
@@ -410,7 +500,7 @@ export function HudOverlay({
                 }}
               >
                 <Play className="w-3.5 h-3.5" />
-                <span>Resume Exploring</span>
+                <span>{isMobile ? "Voltar ao jogo" : "Resume Exploring"}</span>
               </button>
             </div>
           </div>
@@ -472,6 +562,7 @@ export function HudOverlay({
               <button
                 type="button"
                 onClick={onCloseLore}
+                autoFocus
                 className="px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 style={{
                   backgroundColor: 'var(--hud-accent)',
@@ -483,6 +574,10 @@ export function HudOverlay({
             </div>
           </div>
         </div>
+      )}
+
+      {hud.dialogue && (
+        <DialoguePanel dialogue={hud.dialogue} onChoose={onDialogueChoice} onClose={onCloseLore} />
       )}
 
       {/* WEBGL CONTEXT LOST RECOVERY FALLBACK */}
@@ -506,7 +601,7 @@ export function HudOverlay({
       )}
 
       {/* MOBILE TOUCH CONTROLS (shown automatically when mobile display is detected) */}
-      {strategy.showTouchControls && hud.gameState === 'playing' && !hud.activeLore && (
+      {strategy.showTouchControls && hud.gameState === 'playing' && !hud.activeLore && !hud.dialogue && (
         <MobileControls
           focusedInteractable={hud.focusedInteractable}
           tavernDoorOpen={hud.tavernDoorOpen}
@@ -647,6 +742,7 @@ export function HudOverlay({
                           key={id}
                           type="button"
                           onClick={() => onSelectLighting(id)}
+                          aria-pressed={active}
                           className="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           style={{
                             backgroundColor: active ? 'var(--hud-accent)' : 'transparent',
@@ -675,6 +771,7 @@ export function HudOverlay({
                           key={id}
                           type="button"
                           onClick={() => onSelectQuality(id)}
+                          aria-pressed={active}
                           className="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           style={{
                             backgroundColor: active ? 'rgba(244, 239, 230, 0.16)' : 'transparent',
@@ -758,6 +855,107 @@ export function HudOverlay({
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * NPC conversation card. Keys: 1-9 pick directly, Arrow Up/Down + Enter pick the
+ * highlighted choice; E / Esc close through the engine's existing input path.
+ */
+function DialoguePanel({
+  dialogue,
+  onChoose,
+  onClose,
+}: {
+  dialogue: DialogueView;
+  onChoose: (index: number) => void;
+  onClose: () => void;
+}) {
+  const [selected, setSelected] = useState(0);
+  const count = dialogue.choices.length;
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // React only honours autoFocus on form controls; move focus into the dialog for screen readers.
+  useEffect(() => panelRef.current?.focus(), []);
+
+  useEffect(() => setSelected(0), [dialogue.line]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const digit = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+      if (digit && Number(digit[1]) <= count) {
+        e.preventDefault();
+        onChoose(Number(digit[1]) - 1);
+      } else if (e.code === 'ArrowDown' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        setSelected((i) => (i + (e.code === 'ArrowDown' ? 1 : count - 1)) % count);
+      } else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        e.preventDefault();
+        onChoose(selected);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [count, selected, onChoose]);
+
+  return (
+    <div className="pointer-events-auto fixed inset-0 z-20 flex items-center justify-center p-4 bg-black/45">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="dialogue-speaker"
+        ref={panelRef}
+        tabIndex={-1}
+        className="w-full max-w-lg rounded-lg border p-6 shadow-2xl"
+        style={{ backgroundColor: 'var(--hud-surface-strong)', borderColor: 'rgba(216, 163, 74, 0.42)' }}
+      >
+        <div className="flex items-start justify-between gap-4">
+          <h2
+            id="dialogue-speaker"
+            className="font-display text-xl font-semibold leading-snug"
+            style={{ color: 'var(--hud-text)', textWrap: 'balance' }}
+          >
+            {dialogue.speaker}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-md border transition-colors hover:bg-white/10 cursor-pointer"
+            style={{ borderColor: 'var(--hud-border)', color: 'var(--hud-muted)' }}
+            aria-label="End conversation"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <p className="mt-4 text-sm leading-relaxed" style={{ color: '#e6dfd1' }} aria-live="polite">
+          {dialogue.line}
+        </p>
+        <ol className="mt-5 space-y-2">
+          {dialogue.choices.map((choice, i) => (
+            <li key={choice.label}>
+              <button
+                type="button"
+                onClick={() => onChoose(i)}
+                onMouseEnter={() => setSelected(i)}
+                aria-current={i === selected ? 'true' : undefined}
+                className="w-full text-left px-3 py-2 rounded-md border text-sm transition-colors cursor-pointer"
+                style={{
+                  borderColor: i === selected ? 'var(--hud-accent)' : 'var(--hud-border)',
+                  backgroundColor: i === selected ? 'rgba(216, 163, 74, 0.14)' : 'transparent',
+                  color: 'var(--hud-text)',
+                }}
+              >
+                <span className="mr-2 font-semibold" style={{ color: 'var(--hud-accent)' }}>{i + 1}.</span>
+                {choice.label}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 text-xs" style={{ color: 'var(--hud-muted)' }}>
+          1-{count} or ↑↓ + Enter to choose · E or Esc to leave
+        </div>
+      </div>
     </div>
   );
 }

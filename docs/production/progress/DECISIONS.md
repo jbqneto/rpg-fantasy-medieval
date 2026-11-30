@@ -45,3 +45,13 @@ Evidências:
 Impacto e arquivos:
 Substitui (se houver):
 ```
+
+## ADR-007 — Baseline P0 concluída e desbloqueio paralelo P1 + P2 (aceita; 2026-11-29)
+
+- **Contexto:** P0-01..P0-05 concluídas com CI verde (28/28 testes), 18/18 GLBs Quaternius CC0 instalados, 7 screenshots baseline capturadas em `docs/visual-references/screenshots/BASELINE_2026-11-29.md` (62–68.8 FPS em SwiftShader 1280×720; draw calls 44–636, triângulos 218k–270k), auditoria de física/câmera (`t1b-P0-05.md`), revisão arquitetural (`t16-P0-arch-review.md`) e inventário de assets (`t18-P0-assets-inventory.md`).
+- **Principais achados P0→P1/P2:**
+  1. **Combate (P1-01..P1-04):** ataque resolve no clique DOM fora do fixed step; esquiva dividida entre `CombatSystem` (0.35s) e `PlayerController` (0.32s); bloqueio onidirecional; golpe vertical sem checagem de altura; telegraph do esqueleto some com GLB ativo; `quaternius_sword` instalada mas sem socket `RightHand`; cavaleiro precisa validação de pivô/escala/visibilidade.
+  2. **Física/Câmera (P1/P2):** câmera atravessa parede da taverna; pilar de Mossgate trava perseguição do esqueleto; degrau sólido abaixo de autostep bloqueia avanço; parapeitos da ponte e laje de Mossgate precisam ajuste.
+  3. **Visual/UI (P2/P5):** telhados de algumas cabanas (`CottagePrefab` / `WorldBuilder`) aparecem abertos/incompletos; legenda `LMB / F Attack...` sobrepõe a barra inferior em 1280×720; `medieval_house_a` referenciada sem arquivo; `pine_tree_alt`/`oak_tree_alt` instaladas mas não conectadas.
+- **Decisão:** desbloquear **P1** (worktree `agent/p1-combat` com `t1b` Codex `gpt-6.2-astra`, começando por P1-03 + P1-04 + bugs de combate/física) em paralelo com **P2-01** (design de layout de Oakhaven-Cidade por `t19` Argon em `docs/production/OAKHAVEN_LAYOUT.md`, sem editar `src/` ainda) e revisão de arquitetura/testes por `t16` (Opus 5.5) e `t18` (Haiku 5.5) / `t1c` (Hermes).
+- **Evidências:** `docs/visual-references/screenshots/BASELINE_2026-11-29.md` + `.hc-comms/to-t8/{t1b-P0-05,t16-P0-arch-review,t18-P0-assets-inventory}.md`.

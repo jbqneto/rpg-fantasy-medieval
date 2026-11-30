@@ -1,14 +1,456 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "planning",
-  "phase": "P0",
-  "current_task": "P0-01",
+  "status": "done",
+  "phase": "P6",
+  "current_task": "P6-04",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
+  "last_commit": "89f0a5c",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29",
-  "next_action": "Após merge do PR de documentação, atualizar a main local, criar feat/eldermere-playable-demo e executar P0-01.",
-  "tasks": {},
-  "note": "Checkpoint inicial do planejamento; nenhuma tarefa de implementação futura foi concluída."
+  "updated_at": "2026-11-30T06:57:59.738Z",
+  "next_action": "Revisao do usuario e PR para main",
+  "tasks": {
+    "P0-01": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T20:59:59.978Z",
+      "note": "Leitura obrigatoria concluida e branch de execucao criada.",
+      "commit": "b6cb698",
+      "evidence": "main b6cb698 limpa; branch feat/eldermere-playable-demo criada e publicada no origin",
+      "tests": null,
+      "branch": null
+    },
+    "P0-02": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:00:00.031Z",
+      "note": "Assets CC0 instalados e inventariados localmente.",
+      "commit": "b6cb698",
+      "evidence": "bun run assets:bootstrap: 18/18 GLBs Quaternius CC0 verificados; installed-packs.json e inspect-glb.mjs (hero 12 clips, skeleton 5 clips, sword 0 clips)",
+      "tests": null,
+      "branch": null
+    },
+    "P0-03": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:00:47.559Z",
+      "note": "Smoke test automatico e browser WebGL validados.",
+      "commit": "2ccd2ce",
+      "evidence": "bun run lint (0 erros), bun run test (9 arquivos, 28/28 ok), bun run build (992ms), Playwright WebGL smoke test em vite preview 1280x720 (0 console errors, 0 failed requests, HUD e canvas WebGL ativos)",
+      "tests": null,
+      "branch": null
+    },
+    "P0-04": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:09:01.461Z",
+      "note": "Baseline visual e perf capturadas com ?qa=1.",
+      "commit": "f4017ca",
+      "evidence": "7 screenshots reais em docs/visual-references/screenshots/ + BASELINE_2026-11-29.md (SwiftShader 1280x720, 0 erros, 44-636 draw calls, 218k-270k tris)",
+      "tests": null,
+      "branch": null
+    },
+    "P0-05": {
+      "status": "done",
+      "agent": "codex",
+      "last_event": "2026-11-29T21:03:11.106Z",
+      "note": "P0-05 concluida por t1b (gpt-6.2-astra).",
+      "commit": "69c82fc",
+      "evidence": "Auditoria read-only com sondas em memoria (Rapier WASM + CollisionSystem + builders): 0 P0, 5 bugs P1 reproduzidos com linhas/coordenadas em .hc-comms/to-t8/t1b-P0-05.md",
+      "tests": null,
+      "branch": null
+    },
+    "P0-06": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:09:01.572Z",
+      "note": "Gate P0 fechado.",
+      "commit": "f4017ca",
+      "evidence": "ADR-007 registrada; P0-01..P0-05 concluidas; P1 e P2-01 desbloqueadas",
+      "tests": null,
+      "branch": null
+    },
+    "P1-03": {
+      "status": "done",
+      "agent": "codex",
+      "last_event": "2026-11-29T21:12:47.966Z",
+      "note": "P1-03 integrada com facingYaw e DODGE_DURATION_SEC.",
+      "commit": "e85c2a6",
+      "evidence": "agent/p1-combat (976864e) integrada em e85c2a6; bun run lint, bun run test (9 arquivos, 33/33 ok), bun run build ok; ataque F em Chrome WebGL2 validado",
+      "tests": null,
+      "branch": null
+    },
+    "P1-04": {
+      "status": "done",
+      "agent": "codex",
+      "last_event": "2026-11-29T21:12:48.020Z",
+      "note": "P1-04 integrada.",
+      "commit": "e85c2a6",
+      "evidence": "FSM explicita de 7 estados do esqueleto + steering tangencial no pilar de Mossgate + 33/33 testes",
+      "tests": null,
+      "branch": null
+    },
+    "P2-01": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:15:14.605Z",
+      "note": "P2-01 integrada de agent/p2-city.",
+      "commit": "ef82e33",
+      "evidence": "docs/production/OAKHAVEN_LAYOUT.md (18 estruturas validadas contra Terrain.ts, 3 vias, 3 NPCs, 2o interior e diagnostico de telhados abertos)",
+      "tests": null,
+      "branch": null
+    },
+    "P1-01": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:26:22.676Z",
+      "note": "P1-01 integrada de agent/p1-combat.",
+      "commit": "14bf3cb",
+      "evidence": "repairInvisibleMaskMaterials() corrigiu heroi e esqueleto invisiveis (alphaMode:MASK com alpha=0); 12 clips mapeados e clonados em CharacterAnimator; lint/test (34/34)/build ok + screenshots t16-p1-hero-spawn.png e t16-p1-hero-skeleton.png",
+      "tests": null,
+      "branch": null
+    },
+    "P1-02": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:26:22.738Z",
+      "note": "P1-02 integrada.",
+      "commit": "14bf3cb",
+      "evidence": "quaternius_sword conectada em PalmR/MiddleHandR via WeaponSocket; EnemyTelegraphRing no chao em CombatVisuals; 34/34 testes ok",
+      "tests": null,
+      "branch": null
+    },
+    "P2-02": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:20:02.191Z",
+      "note": "P2-02 integrada.",
+      "commit": "b264f0b",
+      "evidence": "CottagePrefab.ts + WorldBuilder.ts integrados; 3 tipologias (transverse_hall, gable_front, artisan_chimney), empenas fechadas, plinth e corner posts; lint/test (33/33)/build ok + QA GPU ANGLE AMD Radeon",
+      "tests": null,
+      "branch": null
+    },
+    "P2-03": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:25:51.948Z",
+      "note": "P2-03 integrada.",
+      "commit": "31c58b1",
+      "evidence": "14 edificios + 4 bancas + FUTURE_NPC_ANCHORS integrados; lint/test (33/33)/build ok; walk-test CollisionSystem nas 3 vias (blocked=false) e 3 capturas ANGLE AMD Radeon",
+      "tests": null,
+      "branch": null
+    },
+    "P2-04": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:31:34.925Z",
+      "note": "P2-04 integrada de agent/p2-city.",
+      "commit": "abdfb26",
+      "evidence": "19 props GLB em WorldDecorations.ts + lanternas/barris/ferraria/mercado em VillageBuilder.ts; lint/test (34/34)/build ok; ANGLE AMD Radeon draw calls 1080 (GLB) / 695 (fallback)",
+      "tests": null,
+      "branch": null
+    },
+    "P2-07": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:31:34.978Z",
+      "note": "P2-07 integrada.",
+      "commit": "abdfb26",
+      "evidence": "2o interior warden_barracks_interior (-33.5, 36.0) + multiplas portas em InteractionSystem/WorldBuilder; 2 ciclos completos abrir/entrar/sair/fechar validados no Chrome ANGLE",
+      "tests": null,
+      "branch": null
+    },
+    "P1-05": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:32:00.619Z",
+      "note": "P1-05 integrada de agent/p1-combat.",
+      "commit": "9b44afb",
+      "evidence": "EmissiveFlash GLB + 24-point Sparks + AudioSystem.playCombatSfx + CombatHud bottom-20; lint/test (34/34)/build ok; screenshot t16-p1-05-hud-1280x720.png",
+      "tests": null,
+      "branch": null
+    },
+    "P1-06": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-29T21:38:34.416Z",
+      "note": "Gate P1 fechado!",
+      "commit": "b745636",
+      "evidence": "Chrome ANGLE (AMD Radeon): 3 derrotas/respawns completos em (-24, 7.41, 54) HP 272/272 + 3 vitorias reais via tecla F (12 golpes cada, 240->0 HP), 0 erros de console; screenshots p1-06-victory/respawn.png",
+      "tests": null,
+      "branch": null
+    },
+    "P2-05": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:37:52.511Z",
+      "note": "P2-05 integrada de agent/p1-combat.",
+      "commit": "02ecce3",
+      "evidence": "NpcSystem.ts + InteractionSystem.ts + GameEngine.ts + NpcSystem.test.ts (10 arquivos, 38/38 testes); 3 NPCs (innkeeper, smith, warden) com materiais clonados, look-at suave e colisor de camera; screenshots t16-p2-05-npc-*.png",
+      "tests": null,
+      "branch": null
+    },
+    "P2-08": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:37:25.272Z",
+      "note": "P2-08 integrada de agent/p2-city.",
+      "commit": "6e76a98",
+      "evidence": "P2_08_CITY_BENCHMARK.md + 8 screenshots ANGLE AMD Radeon (60.0 FPS low/medium/high na Praca, 0 bloqueios de rota, 2 ciclos Taverna e Posto da Guarda)",
+      "tests": null,
+      "branch": null
+    },
+    "P2-06": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:46:06.854Z",
+      "note": "P2-06 integrada e Gate P2 fechado!",
+      "commit": "05d91df",
+      "evidence": "src/config/dialogues.ts + DialoguePanel (teclado 1-3/setas+Enter/Esc + mouse) + categoria NPC (Talk to) + npc_innkeeper (-40.0, 28.8); lint/test (10 arquivos, 39/39)/build ok; screenshots t16-p2-06-*.png",
+      "tests": null,
+      "branch": null
+    },
+    "P3-01": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:45:37.251Z",
+      "note": "P3-01 integrada de agent/p2-city.",
+      "commit": "8fc8b01",
+      "evidence": "3 clareiras WHISPERWOOD_CLEARINGS + visibilidade ate Mossgate + WalkableDeck mossgate_sanctuary_slab (6.839m); walk-test continuo bridge->hollowdeep blocked=false",
+      "tests": null,
+      "branch": null
+    },
+    "P3-02": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:45:37.302Z",
+      "note": "P3-02 integrada.",
+      "commit": "8fc8b01",
+      "evidence": "28 arvores GLB (pine/oak + alt), 132 cogumelos e 12 fragmentos em InstancedMesh; 60.0 FPS medio (755-945 DC) no Chrome ANGLE AMD Radeon; lint/test (38/38)/build ok",
+      "tests": null,
+      "branch": null
+    },
+    "P3-03": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:53:37.844Z",
+      "note": "P3-03 integrada de agent/p1-combat.",
+      "commit": "62d86a8",
+      "evidence": "Briar Stalker (2o arquetipo rapido, lunge, mesh procedural articulado distinto) + materiais clonados por instancia em CombatVisuals; screenshots t16-p3-stalker*.png",
+      "tests": null,
+      "branch": null
+    },
+    "P3-04": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:53:37.897Z",
+      "note": "P3-04 integrada.",
+      "commit": "62d86a8",
+      "evidence": "Spawner deterministico de 4 encontros em WHISPERWOOD_CLEARINGS com aggro, leash e safe-zone da cidade (x < 14)",
+      "tests": null,
+      "branch": null
+    },
+    "P3-05": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:53:37.945Z",
+      "note": "P3-05 integrada.",
+      "commit": "62d86a8",
+      "evidence": "Loot contextual coletavel uma unica vez + eventos enemyKilled e lootCollected no WorldEventBus",
+      "tests": null,
+      "branch": null
+    },
+    "P3-06": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-29T21:53:37.993Z",
+      "note": "P3-06 integrada.",
+      "commit": "62d86a8",
+      "evidence": "Avoidance com CollisionSystem (arvores/ruinas/ponte/agua) + clamp de terreno",
+      "tests": null,
+      "branch": null
+    },
+    "P4-01": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:49:59.822Z",
+      "note": "P4-01 e fix P0-05 #5 integrados de agent/p2-city.",
+      "commit": "5282b32",
+      "evidence": "docs/production/QUESTLINE_SPEC.md (q_mossgate_patrol FSM, eventos, idempotencia, eldermere_save_v1) + LandmarkBuilders.ts (14 segmentos por parapeito da ponte, sonda P0-05 #5 ok); lint/test (39/39)/build ok",
+      "tests": null,
+      "branch": null
+    },
+    "P4-04": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:31:45.125Z",
+      "note": "P4-04 totalmente integrada.",
+      "commit": "12c44e8",
+      "evidence": "SaveSystem eldermere_save_v1 conectado ao boot/Pause/QA + 6 testes unitarios em SaveSystem.test.ts",
+      "tests": null,
+      "branch": null
+    },
+    "P4-02": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-29T21:55:38.466Z",
+      "note": "P4-02 integrada de agent/p2-city.",
+      "commit": "cbf245b",
+      "evidence": "src/systems/QuestSystem.ts + QuestSystem.test.ts (5 testes: FSM estrita, bloqueio prematuro, idempotencia, morte/respawn, restoreFromSave); lint/test (12 suites, 56/56)/build ok",
+      "tests": null,
+      "branch": null
+    },
+    "P3-07": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-30T06:30:17.943Z",
+      "note": "P3-07 integrada e Gate P3 fechado!",
+      "commit": "59ae5de",
+      "evidence": "docs/visual-references/screenshots/P3_07_FOREST_QA.md + 8 screenshots ANGLE (Ponte, Safe-Zone, Glade 1, Loot, Glade 2 pack, Mossgate, Perf low/medium/high)",
+      "tests": null,
+      "branch": null
+    },
+    "P4-03": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:31:45.077Z",
+      "note": "P4-03 finalizada a partir do trabalho de t19 + HudOverlay.",
+      "commit": "12c44e8",
+      "evidence": "QuestSystem + SaveSystem integrados em GameEngine, App, HudOverlay (tracker + Save/New Game), dialogues e CombatSystem; lint/test (12 suites, 56/56)/build ok",
+      "tests": null,
+      "branch": null
+    },
+    "P4-05": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:41:21.676Z",
+      "note": "Gate P4 fechado!",
+      "commit": "abdf54e",
+      "evidence": "QA E2E Chrome ANGLE (AMD Radeon): aceite -> 1o abate -> save+reload -> morte/respawn preservando quest -> 2o abate+reliquia -> entrega+tentativa dupla idempotente -> reload final (completed, rewardGranted=true); 2026-11-30-p4-05-quest-complete.png",
+      "tests": null,
+      "branch": null
+    },
+    "P4-06": {
+      "status": "done",
+      "agent": "haiku",
+      "last_event": "2026-11-30T06:35:28.535Z",
+      "note": "P4-06 integrada de agent/p2-city.",
+      "commit": "67ad5e6",
+      "evidence": "docs/PLAYER_GUIDE.md (53 linhas: objetivo Shadows Over Mossgate, controles verificados em InputManager/HudOverlay, loop completo e Save/New Game)",
+      "tests": null,
+      "branch": null
+    },
+    "P5-04": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-30T06:41:24.422Z",
+      "note": "P5-04 integrada de agent/p1-combat.",
+      "commit": "988c4b6",
+      "evidence": "Spawn mossgate_skeleton (73.4,14), Briar Stalker leash 14m/aggro 10m, banner top-44 em combate, knockback/squash/dust ring/metallic clang/heel thump; lint/test (56/56)/build ok",
+      "tests": null,
+      "branch": null
+    },
+    "P5-01": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:42:10.174Z",
+      "note": "Fallback oficial de P5-01.",
+      "commit": "2cc8a8e",
+      "evidence": "Fallback previsto em P5-01 aplicado: Universal Base + Fantasy Outfits ausentes do bundle CC0 de 18 GLBs; adventurer_hero.glb validado em P1-01..P1-06 e P4-05 sem regressoes",
+      "tests": null,
+      "branch": null
+    },
+    "P5-02": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-30T06:50:26.970Z",
+      "note": "P5-02 integrada de agent/p1-combat.",
+      "commit": "959de90",
+      "evidence": "Warm town / cool forest PBR & lighting grade em MaterialLibrary/LightingSystem/ProceduralTextures sem bloom/SSAO; lint/test (56/56)/build ok",
+      "tests": null,
+      "branch": null
+    },
+    "P5-07": {
+      "status": "done",
+      "agent": "opus",
+      "last_event": "2026-11-30T06:50:27.047Z",
+      "note": "P5-07 integrada.",
+      "commit": "959de90",
+      "evidence": "HUD a11y/foco de teclado + favicon SVG inline em index.html (0 404s); lint/test (56/56)/build ok",
+      "tests": null,
+      "branch": null
+    },
+    "P6-03": {
+      "status": "done",
+      "agent": "haiku",
+      "last_event": "2026-11-30T06:44:15.869Z",
+      "note": "P6-03 integrada de agent/p2-city.",
+      "commit": "64baf8e",
+      "evidence": "README.md atualizado com instalacao, controles, screenshots reais (p2-08-02 e p3-07-07), limitacoes conhecidas e roteiro de QA",
+      "tests": null,
+      "branch": null
+    },
+    "P5-03": {
+      "status": "done",
+      "agent": "argon",
+      "last_event": "2026-11-30T06:56:42.131Z",
+      "note": "P5-03 integrada de agent/p2-city.",
+      "commit": "a497c4a",
+      "evidence": "mergeGeometries batching + frustumCulled + shadow culling em EnvironmentProps/WorldDecorations/VillageBuilder: Bridge -24.5% DC (60.0 FPS low/med/high), Square -28.8% DC, Whisperwood -16% DC; lint/test (56/56)/build ok",
+      "tests": null,
+      "branch": null
+    },
+    "P5-05": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:57:59.543Z",
+      "note": "Perfil P5-05 concluido.",
+      "commit": "89f0a5c",
+      "evidence": "P5_05_FINAL_BENCHMARK.md: 60.0-61.2 FPS em Low/Medium/High (ANGLE AMD Radeon 1280x720), JS heap 36.9-46.7 MB, 0 erros de console",
+      "tests": null,
+      "branch": null
+    },
+    "P5-06": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:57:59.591Z",
+      "note": "Gate P5 fechado!",
+      "commit": "89f0a5c",
+      "evidence": "7 hero shots finais (2026-11-30-final-01..07.png) comparaveis ao baseline P0-04",
+      "tests": null,
+      "branch": null
+    },
+    "P6-01": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:57:59.642Z",
+      "note": "Roteiro E2E P6-01 validado.",
+      "commit": "89f0a5c",
+      "evidence": "Cold start + quest Shadows Over Mossgate + 2 monstros (Esqueleto + Briar Stalker) + morte/respawn + save/load reload + recompensa idempotente validados em Chrome ANGLE",
+      "tests": null,
+      "branch": null
+    },
+    "P6-02": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:57:59.689Z",
+      "note": "CI e licencas conferidos.",
+      "commit": "89f0a5c",
+      "evidence": "bun run assets:bootstrap (18/18 GLBs CC0 verificados) + bun run lint (0 erros) + bun run test (12 suites, 56/56 ok) + bun run build (ok)",
+      "tests": null,
+      "branch": null
+    },
+    "P6-04": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:57:59.738Z",
+      "note": "MVP vertical slice concluido (P0-01..P6-04).",
+      "commit": "89f0a5c",
+      "evidence": "Branch feat/eldermere-playable-demo publicada e pronta para revisao/PR sem merge automatico na main",
+      "tests": null,
+      "branch": null
+    }
+  },
+  "note": "MVP vertical slice concluido (P0-01..P6-04)."
 }

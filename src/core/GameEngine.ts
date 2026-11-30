@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
 import { ThirdPersonCamera } from '../camera/ThirdPersonCamera';
+import { DODGE_DURATION_SEC, STARTER_WEAPONS } from '../combat/CombatContracts';
 import { CombatSystem } from '../combat/CombatSystem';
 import { fitModelToBounds } from '../assets/ModelPlacement';
 import { CombatVisuals } from '../rendering/CombatVisuals';
@@ -22,12 +23,24 @@ import { LightingSystem } from '../rendering/LightingSystem';
 import { MaterialLibrary } from '../rendering/MaterialLibrary';
 import { AudioSystem } from '../systems/AudioSystem';
 import { InteractionSystem } from '../systems/InteractionSystem';
+import { CANONICAL_QUEST_ID, QuestSystem } from '../systems/QuestSystem';
+import { clearSave, loadFromStorage, saveToStorage } from '../systems/SaveSystem';
+import { DialogueChoice, DialogueChoiceKind, NPC_DIALOGUES, QUEST_TURN_IN_DIALOGUES } from '../config/dialogues';
+import { NpcSystem } from '../world/NpcSystem';
 import { WorldBuilder } from '../world/WorldBuilder';
 import { CollisionSystem } from './CollisionSystem';
 import { GameplayExtensionRegistry, WorldEventBus } from './EventBus';
 import { FixedStepAccumulator } from './GameLoop';
 import { GameStateMachine } from './GameStateMachine';
 import { InputManager } from './InputManager';
+
+/** Emitted for every dialogue choice; P4 quest state subscribes via onDialogueChoice(). */
+export interface DialogueChoiceEvent {
+  npcId: string;
+  choiceId: string;
+  kind: DialogueChoiceKind;
+  questId?: string;
+}
 
 export interface GameEngineCallbacks {
   onHudUpdate: (snapshot: HudSnapshot) => void;
@@ -68,12 +81,15 @@ export class GameEngine {
   private world: WorldBuilder;
   private combat: CombatSystem;
   private combatVisuals: CombatVisuals;
+  private npcs: NpcSystem;
+  private lastCombat: ReturnType<CombatSystem['getSnapshot']>;
   private rangerModel: RangerModel;
   private player: PlayerController;
   private thirdPersonCamera: ThirdPersonCamera;
   private interactions: InteractionSystem;
   private audio: AudioSystem;
   private input: InputManager;
+  private quest = new QuestSystem();
 
   private qualityId: QualityPresetId;
   private manuallySelectedQuality: boolean;
@@ -81,8 +97,12 @@ export class GameEngine {
   private orientationBlocked = false;
   private lightingId: LightingPresetId;
   private activeLore: InteractableDefinition | null = null;
+  private activeDialogue: { npc: InteractableDefinition; line: string; choices: DialogueChoice[] } | null = null;
+  private readonly dialogueListeners = new Set<(event: DialogueChoiceEvent) => void>();
   private bannerRegion: RegionDefinition | null = null;
   private bannerTimeoutId: number | null = null;
+  private saveNotice: string | null = null;
+  private saveNoticeTimeoutId: number | null = null;
   private webglLost = false;
   private loadingProgress = 0.15;
   private loadingLabel = 'Initializing physics and valley terrain...';
@@ -141,8 +161,9 @@ export class GameEngine {
     this.materials = new MaterialLibrary(maxAniso, this.isSoftwareGl);
     this.lighting = new LightingSystem(this.scene, this.renderer, this.lightingId, this.isSoftwareGl);
     this.world = new WorldBuilder(this.scene, this.materials, this.collisions);
-    this.combat = new CombatSystem(this.collisions);
-    this.combatVisuals = new CombatVisuals(this.scene, this.combat.getPresentationState());
+    this.combat = new CombatSystem(this.collisions, this.events);
+    this.combatVisuals = new CombatVisuals(this.scene, this.combat.getEnemyPresentations());
+    this.lastCombat = this.combat.getSnapshot();
 
     // 3. Playable Hooded Ranger & Third-Person Camera
     this.rangerModel = new RangerModel(this.materials);
@@ -152,6 +173,8 @@ export class GameEngine {
     this.player = new PlayerController(this.rangerModel, this.collisions);
     this.thirdPersonCamera = new ThirdPersonCamera(width / height);
     this.interactions = new InteractionSystem(this.scene);
+    this.npcs = new NpcSystem(this.scene, this.collisions);
+    this.interactions.addInteractables(this.npcs.interactables);
     this.audio = new AudioSystem();
 
     // 4. Input Manager (Pointer Lock + Click-Drag Fallback)
@@ -180,9 +203,59 @@ export class GameEngine {
     this.input.setSensitivity(initialSensitivity);
     this.input.setMovementBlocked(true); // Unlocked as soon as async init completes
 
-    // 5. Event Subscriptions (Region discovery banners & future extension hooks)
+    // 5. Event Subscriptions (Region discovery banners, Quest progression & Save hooks)
+    // Combat feedback rides the event bus so it stays per enemy (packs, focus switches).
+    this.events.on('enemyDamaged', ({ enemyId, x, y, z }) => {
+      this.combatVisuals.enemyHit(enemyId, x, y, z);
+      this.audio.playCombatSfx('hit');
+    });
+    this.events.on('enemyKilled', ({ enemyId, archetypeId }) => {
+      this.audio.playCombatSfx('death');
+      if (this.quest.recordEnemyKilled(enemyId, archetypeId)) {
+        const snap = this.quest.getSnapshot();
+        if (snap.phase === 'ready_to_turn_in') {
+          this.showSaveNotice('Objectives complete! Return to Oakhaven');
+        }
+        this.saveGame(true);
+        this.pushHudSnapshot();
+      }
+    });
+    this.events.on('lootCollected', ({ lootId, itemId, kind }) => {
+      this.audio.playInspectChime();
+      const isRelic = kind === 'quest' || itemId === 'mossgate_shard' || itemId === 'relic_iron' || itemId === 'briar_pelt';
+      if (this.quest.recordLootCollected(lootId, isRelic)) {
+        const snap = this.quest.getSnapshot();
+        if (snap.phase === 'ready_to_turn_in') {
+          this.showSaveNotice('Mossgate Relic recovered! Return to Oakhaven');
+        }
+        this.saveGame(true);
+      }
+      this.pushHudSnapshot();
+    });
     this.events.on('regionEntered', ({ region }) => {
       this.showRegionBanner(region);
+      if (this.quest.recordRegionEntered(region.id)) {
+        this.saveGame(true);
+        this.pushHudSnapshot();
+      }
+    });
+
+    this.onDialogueChoice((ev) => {
+      if (ev.kind === 'accept') {
+        if (this.quest.canTurnIn() && this.quest.completeQuest(ev.npcId)) {
+          this.combat.restoreFullVitals();
+          this.audio.playInspectChime();
+          this.showSaveNotice('Quest Completed! Vitality Restored & Progress Saved');
+          this.saveGame(true);
+          this.pushHudSnapshot();
+          return;
+        }
+        if (this.quest.acceptQuest(ev.questId ?? CANONICAL_QUEST_ID, ev.npcId)) {
+          this.showSaveNotice('Quest Accepted: Shadows Over Mossgate');
+          this.saveGame(true);
+          this.pushHudSnapshot();
+        }
+      }
     });
 
     this.extensions.initialize({
@@ -195,8 +268,9 @@ export class GameEngine {
       getCurrentRegionId: () => this.interactions.currentRegion?.id ?? null,
     });
 
-    // Apply initial quality preset
+    // Apply initial quality preset & restore local save if present (P4-04)
     this.applyQualityPreset(this.qualityId);
+    this.loadGame(true);
 
     // Initial camera & atmosphere frame before pre-compile
     this.thirdPersonCamera.update(
@@ -211,6 +285,42 @@ export class GameEngine {
     // Pre-warm shaders on hardware GPUs (skipped on software WebGL)
     if (!this.isSoftwareGl) {
       this.renderer.compile(this.scene, this.thirdPersonCamera.camera);
+    }
+
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('qa')) {
+      (window as unknown as Record<string, unknown>).__ELDERMERE_QA__ = {
+        getStats: () => ({
+          render: { ...this.renderer.info.render },
+          memory: { ...this.renderer.info.memory },
+          quality: this.qualityId,
+          lighting: this.lightingId,
+          isSoftwareGl: this.isSoftwareGl,
+          playerPos: {
+            x: Number(this.player.position.x.toFixed(2)),
+            y: Number(this.player.position.y.toFixed(2)),
+            z: Number(this.player.position.z.toFixed(2)),
+          },
+          region: this.interactions.currentRegion?.id ?? null,
+        }),
+        setPose: (x: number, z: number, yaw?: number) => {
+          const ground = this.collisions.getGroundInfo(x, z, this.player.position.y + 5);
+          this.player.position.set(x, ground.height, z);
+          this.rangerModel.group.position.copy(this.player.position);
+          this.physics.syncPlayerPosition(x, ground.height, z);
+          if (typeof yaw === 'number') {
+            this.thirdPersonCamera.yaw = yaw;
+            this.player.facingYaw = yaw;
+            this.rangerModel.group.rotation.y = yaw;
+          }
+          this.thirdPersonCamera.camera.position.set(0, 0, 0);
+        },
+        interact: () => this.handleInteractPress(),
+        chooseDialogue: (index: number) => this.chooseDialogue(index),
+        saveGame: () => this.saveGame(false),
+        loadGame: () => this.loadGame(false),
+        newGame: () => this.resetNewGame(),
+        getQuestState: () => this.quest.getSnapshot(),
+      };
     }
 
     // Bind WebGL context loss & responsive resizing
@@ -264,6 +374,7 @@ export class GameEngine {
     this.world.decorations.install(this.assets);
     this.world.applyQuality(QUALITY_PRESETS[this.qualityId]);
     this.combatVisuals.installEnemyModel(this.assets);
+    this.npcs.installModels(this.assets);
 
     // Upgrade hero character automatically if user installed a KayKit/glTF hero pack
     const externalHero = this.assets.instantiateModel('adventurer_hero');
@@ -276,10 +387,13 @@ export class GameEngine {
           clips.some((clip) => /walk|run/i.test(clip.name)) &&
           fitModelToBounds(externalHero.root, { targetHeight: 1.8 })) {
         this.rangerModel.attachExternalModel(externalHero.root, clips);
+        const sword = this.assets.instantiateModel('quaternius_sword');
+        if (sword) this.rangerModel.attachWeapon(sword.root);
       } else {
         console.warn('[Assets] Hero GLB has no idle/locomotion clips; retaining playable ranger.');
       }
     }
+    this.combatVisuals.setHeroRoot(this.rangerModel.group);
 
     this.loadingProgress = 1;
     this.loadingLabel = 'Ready';
@@ -289,7 +403,7 @@ export class GameEngine {
     this.pushHudSnapshot();
   }
 
-  /** Switches display strategy without rebuilding the scene or losing user settings. */
+  /** Updates device defaults while preserving explicit player quality settings. */
   setDisplayStrategy(strategy: DisplayStrategy): void {
     if (this.displayStrategy.id === strategy.id) return;
     this.displayStrategy = strategy;
@@ -300,10 +414,7 @@ export class GameEngine {
     this.pushHudSnapshot();
   }
 
-  /**
-   * Portrait mode blocks mobile gameplay without changing the state machine.
-   * This avoids accidentally resuming a manually paused game on rotation.
-   */
+  /** Suppress portrait mobile simulation without affecting the manual pause state. */
   setOrientationBlocked(blocked: boolean): void {
     if (this.orientationBlocked === blocked) return;
     this.orientationBlocked = blocked;
@@ -367,9 +478,34 @@ export class GameEngine {
     this.pushHudSnapshot();
   }
 
+  /** Subscribe to dialogue choices (e.g. quest acceptance). Returns an unsubscribe. */
+  onDialogueChoice(listener: (event: DialogueChoiceEvent) => void): () => void {
+    this.dialogueListeners.add(listener);
+    return () => this.dialogueListeners.delete(listener);
+  }
+
+  /** Pick a choice of the open dialogue by index (keyboard 1-3 / mouse). */
+  chooseDialogue(index: number): void {
+    const dialogue = this.activeDialogue;
+    const choice = dialogue?.choices[index];
+    if (!dialogue || !choice) return;
+    const event: DialogueChoiceEvent = {
+      npcId: dialogue.npc.id, choiceId: choice.id, kind: choice.kind, questId: choice.questId,
+    };
+    for (const listener of this.dialogueListeners) listener(event);
+    if (choice.kind === 'farewell' || !choice.reply) {
+      this.closeLore();
+      return;
+    }
+    dialogue.line = choice.reply;
+    dialogue.choices = dialogue.choices.filter((c) => c !== choice);
+    this.pushHudSnapshot();
+  }
+
   closeLore(): void {
-    if (!this.activeLore) return;
+    if (!this.activeLore && !this.activeDialogue) return;
     this.activeLore = null;
+    this.activeDialogue = null;
     if (this.stateMachine.isInspecting()) {
       this.stateMachine.transition('playing');
     }
@@ -410,8 +546,8 @@ export class GameEngine {
   private tryAttack(): void {
     if (this.orientationBlocked || !this.stateMachine.isPlaying()) return;
     if (!this.combat.attack(this.player.position, this.player.facingYaw)) return;
+    // Player action clip is driven by authoritative combat state in tick().
     this.combatVisuals.showSwordSlash(this.player.position, this.player.facingYaw);
-    this.rangerModel.triggerAttackAnimation();
     this.pushHudSnapshot();
   }
 
@@ -422,7 +558,7 @@ export class GameEngine {
   }
 
   private handleEscapePress(): void {
-    if (this.stateMachine.isInspecting() || this.activeLore) {
+    if (this.stateMachine.isInspecting() || this.activeLore || this.activeDialogue) {
       this.closeLore();
       return;
     }
@@ -437,10 +573,12 @@ export class GameEngine {
     if (this.orientationBlocked || this.stateMachine.getState() === 'loading' || this.stateMachine.isPaused()) {
       return;
     }
-    if (this.activeLore) {
+    if (this.activeLore || this.activeDialogue) {
       this.closeLore();
       return;
     }
+    // Loot beats interactables: a drop at your feet is what E means after a fight.
+    if (this.stateMachine.isPlaying() && this.combat.collectLoot(this.player.position)) return;
     const focused = this.interactions.focused;
     if (!focused) return;
 
@@ -452,12 +590,175 @@ export class GameEngine {
       return;
     }
 
-    this.activeLore = focused;
+    const dialogue = focused.category === 'NPC' ? NPC_DIALOGUES[focused.id] : undefined;
+    if (dialogue) {
+      this.activeDialogue = this.buildNpcDialogueState(focused, dialogue);
+    } else {
+      if (focused.id === 'mossgate_monolith') {
+        if (this.quest.recordLootCollected('mossgate_monolith', true)) {
+          this.showSaveNotice('Mossgate Relic Inscription Recovered');
+          this.saveGame(true);
+        }
+      }
+      this.activeLore = focused;
+    }
     this.stateMachine.transition('inspecting');
     this.input.setMovementBlocked(true);
     this.input.exitPointerLock();
     this.audio.playInspectChime();
     this.events.emit('interactableActivated', { interactable: focused });
+    this.pushHudSnapshot();
+  }
+
+  private buildNpcDialogueState(
+    npc: InteractableDefinition,
+    baseDialogue: { greeting: string; choices: DialogueChoice[] },
+  ): { npc: InteractableDefinition; line: string; choices: DialogueChoice[] } {
+    const qSnap = this.quest.getSnapshot();
+    const turnIn = QUEST_TURN_IN_DIALOGUES[npc.id];
+    const askChoices = baseDialogue.choices.filter((c) => c.kind !== 'accept');
+
+    if (turnIn && qSnap.phase === 'ready_to_turn_in' && this.quest.canTurnIn()) {
+      return {
+        npc,
+        line: turnIn.greetingReady,
+        choices: [
+          {
+            id: `${npc.id}_turn_in_quest`,
+            kind: 'accept',
+            label: turnIn.turnInChoiceLabel,
+            questId: CANONICAL_QUEST_ID,
+            reply: turnIn.turnInReply,
+          },
+          ...askChoices,
+        ],
+      };
+    }
+
+    if (turnIn && qSnap.phase === 'completed') {
+      return {
+        npc,
+        line: turnIn.greetingCompleted,
+        choices: [...askChoices],
+      };
+    }
+
+    if (turnIn && (qSnap.phase === 'accepted' || qSnap.phase === 'in_forest')) {
+      return {
+        npc,
+        line: turnIn.inProgressReminder,
+        choices: [...askChoices],
+      };
+    }
+
+    return {
+      npc,
+      line: baseDialogue.greeting,
+      choices: [...baseDialogue.choices],
+    };
+  }
+
+  private showSaveNotice(message: string): void {
+    this.saveNotice = message;
+    if (this.saveNoticeTimeoutId !== null) {
+      window.clearTimeout(this.saveNoticeTimeoutId);
+    }
+    this.saveNoticeTimeoutId = window.setTimeout(() => {
+      this.saveNotice = null;
+      this.pushHudSnapshot();
+    }, 3200);
+    this.pushHudSnapshot();
+  }
+
+  saveGame(silent = false): boolean {
+    const combatSnap = this.combat.getSnapshot();
+    const ok = saveToStorage({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      player: {
+        x: this.player.position.x,
+        y: this.player.position.y,
+        z: this.player.position.z,
+        yaw: this.player.facingYaw,
+        health: combatSnap.health,
+        stamina: combatSnap.stamina,
+      },
+      quest: this.quest.toSaveData(),
+      preferences: {
+        quality: this.qualityId,
+        lighting: this.lightingId,
+        sensitivity: this.input.getSensitivity(),
+        muted: this.audio.isMuted(),
+      },
+    });
+    if (!silent) {
+      this.showSaveNotice(ok ? 'Progress Saved' : 'Unable to save in current browser mode');
+    }
+    return ok;
+  }
+
+  loadGame(isBoot = false): boolean {
+    const saved = loadFromStorage();
+    if (!saved) {
+      if (!isBoot) {
+        this.showSaveNotice('No saved game found');
+      }
+      return false;
+    }
+
+    const ground = this.collisions.getGroundInfo(saved.player.x, saved.player.z, saved.player.y + 1.5);
+    const safeY = Math.max(ground.height, saved.player.y);
+    this.player.position.set(saved.player.x, safeY, saved.player.z);
+    this.player.velocity.set(0, 0, 0);
+    this.player.facingYaw = saved.player.yaw;
+    this.player.surfaceType = ground.surface;
+    this.player.grounded = true;
+    this.rangerModel.group.position.copy(this.player.position);
+    this.rangerModel.group.rotation.y = saved.player.yaw;
+    this.physics.syncPlayerPosition(saved.player.x, safeY, saved.player.z);
+
+    this.thirdPersonCamera.yaw = saved.player.yaw;
+    this.thirdPersonCamera.camera.position.set(0, 0, 0);
+
+    this.combat.setVitals(saved.player.health, saved.player.stamina);
+    this.combat.restoreCollectedLoot(saved.quest.collectedLootIds);
+    this.quest.restoreFromSave(saved.quest);
+
+    if (saved.preferences) {
+      this.qualityId = saved.preferences.quality;
+      this.applyQualityPreset(this.qualityId);
+      this.lightingId = saved.preferences.lighting;
+      this.lighting.setPreset(this.lightingId);
+      this.input.setSensitivity(saved.preferences.sensitivity);
+      if (saved.preferences.muted !== this.audio.isMuted()) {
+        this.audio.toggleMute();
+      }
+    }
+
+    if (!isBoot) {
+      this.showSaveNotice('Saved Progress Loaded');
+    }
+    this.pushHudSnapshot();
+    return true;
+  }
+
+  resetNewGame(): void {
+    clearSave();
+    this.quest.restoreFromSave(null);
+    this.combat.resetAfterDefeat();
+    this.combat.restoreCollectedLoot([]);
+    this.player.respawn(this.collisions);
+    this.physics.syncPlayerPosition(
+      this.player.position.x,
+      this.player.position.y,
+      this.player.position.z,
+    );
+    this.thirdPersonCamera.yaw = this.player.facingYaw;
+    this.thirdPersonCamera.camera.position.set(0, 0, 0);
+    if (this.stateMachine.isPaused()) {
+      this.resumeGame();
+    }
+    this.showSaveNotice('New Journey Started');
     this.pushHudSnapshot();
   }
 
@@ -541,10 +842,17 @@ export class GameEngine {
           );
           // Single authoritative Rapier step per 60 Hz simulation tick.
           // Movement is first resolved by the controller and analytical decks.
-          this.combat.fixedUpdate(fixedDt, this.player.position, this.input.isBlocking());
+          this.combat.fixedUpdate(
+            fixedDt,
+            this.player.position,
+            this.input.isBlocking(),
+            this.player.facingYaw,
+          );
           if (this.combat.needsRespawn()) {
             this.player.respawn(this.collisions);
             this.combat.resetAfterDefeat();
+            this.quest.onPlayerDefeatedAndRespawned();
+            this.saveGame(true);
           }
           this.physics.syncPlayerPosition(
             this.player.position.x,
@@ -557,7 +865,17 @@ export class GameEngine {
           if (!isPaused) {
             this.elapsed += dt;
             this.player.updateVisuals(dt);
-            this.combatVisuals.update(dt, this.combat.getPresentationState());
+            // Drive one-shot hero clips from the authoritative combat state.
+            const combat = this.combat.getSnapshot();
+            this.rangerModel.setCombatAction(
+              combat.health <= 0 ? 'death'
+                : combat.playerAction === 'attacking' ? 'attack'
+                  : combat.playerAction === 'dodging' ? 'dodge' : null,
+              combat.playerAction === 'attacking' ? STARTER_WEAPONS.iron_arming_sword.swingDurationSec
+                : combat.playerAction === 'dodging' ? DODGE_DURATION_SEC : undefined,
+            );
+            this.emitCombatFeedback(combat);
+            this.combatVisuals.update(dt, this.combat.getEnemyPresentations(), this.combat.getLootPresentations());
             this.materials.update(this.elapsed, this.lighting.getLanternBoost());
             this.world.update(
               dt,
@@ -576,6 +894,7 @@ export class GameEngine {
               this.collisions,
             );
             this.interactions.update(dt, this.elapsed, this.player.position, this.events);
+            this.npcs.update(dt, this.player.position);
             this.audio.update(dt, this.elapsed, this.player.position);
             this.extensions.update(dt);
           }
@@ -603,6 +922,18 @@ export class GameEngine {
       this.frameId = requestAnimationFrame(this.tick);
     }
   };
+
+  /** Turn combat snapshot changes into one-shot sfx/vfx (rules stay in CombatSystem). */
+  private emitCombatFeedback(next: ReturnType<CombatSystem['getSnapshot']>): void {
+    const prev = this.lastCombat;
+    this.lastCombat = next;
+    if (next.health < prev.health) {
+      const blocked = prev.playerAction === 'blocking' || next.playerAction === 'guardBroken';
+      this.combatVisuals.heroHit(this.player.position, blocked);
+      this.audio.playCombatSfx(next.health <= 0 ? 'death' : blocked ? 'block' : 'hurt');
+    }
+    if (next.playerAction === 'dodging' && prev.playerAction !== 'dodging') this.audio.playCombatSfx('dodge');
+  }
 
   private pushHudSnapshot(): void {
     // Compute relative compass bearings for every major region landmark
@@ -640,6 +971,12 @@ export class GameEngine {
       bannerRegion: this.bannerRegion,
       focusedInteractable: this.interactions.focused,
       activeLore: this.activeLore,
+      dialogue: this.activeDialogue && {
+        npcId: this.activeDialogue.npc.id,
+        speaker: this.activeDialogue.npc.title,
+        line: this.activeDialogue.line,
+        choices: this.activeDialogue.choices.map(({ label, kind }) => ({ label, kind })),
+      },
       cameraYaw: this.thirdPersonCamera.yaw,
       landmarks,
       pointerLocked: this.input.isPointerLocked(),
@@ -649,6 +986,8 @@ export class GameEngine {
       sensitivity: this.input.getSensitivity(),
       collisionFlash: this.player.collisionPulse,
       webglLost: this.webglLost,
+      saveNotice: this.saveNotice,
+      quest: this.quest.getSnapshot(),
     });
   }
 
@@ -659,6 +998,9 @@ export class GameEngine {
     clearTimeout(this.frameId);
     if (this.bannerTimeoutId !== null) {
       window.clearTimeout(this.bannerTimeoutId);
+    }
+    if (this.saveNoticeTimeoutId !== null) {
+      window.clearTimeout(this.saveNoticeTimeoutId);
     }
 
     this.resizeObserver.disconnect();
@@ -674,6 +1016,7 @@ export class GameEngine {
     this.interactions.dispose();
     this.rangerModel.dispose();
     this.combatVisuals.dispose();
+    this.npcs.dispose();
     this.world.dispose();
     this.lighting.dispose();
     this.materials.dispose();

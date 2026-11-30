@@ -98,6 +98,30 @@ export function buildOldArchBridge(
     addMesh(segG, capstoneGeo, materials.darkStone, 0, 1.08, -deckWidth * 0.5 + 0.24);
     addMesh(segG, capstoneGeo, materials.darkStone, 0, 1.08, deckWidth * 0.5 - 0.24);
 
+    // Segmented parapet colliders matching the arch profile so free air above masonry ends is never blocked (P0-05 #5)
+    const segMinY = Math.min(y0, y1) - 0.55;
+    const segMaxY = Math.max(y0, y1) + 1.18;
+    collisions.addBox(
+      `bridge_parapet_north_${i}`,
+      wxMid,
+      bz - deckWidth * 0.5 + 0.2,
+      segLen + 0.14,
+      0.6,
+      0,
+      segMinY,
+      segMaxY,
+    );
+    collisions.addBox(
+      `bridge_parapet_south_${i}`,
+      wxMid,
+      bz + deckWidth * 0.5 - 0.2,
+      segLen + 0.14,
+      0.6,
+      0,
+      segMinY,
+      segMaxY,
+    );
+
     g.add(segG);
   }
 
@@ -126,28 +150,6 @@ export function buildOldArchBridge(
       z <= bz + deckWidth * 0.5 - 0.2,
     getHeight: (x) => bridgeHeightAtX(x),
   });
-
-  // Parapet wall colliders along North & South bridge edges
-  collisions.addBox(
-    'bridge_parapet_north',
-    bx,
-    bz - deckWidth * 0.5 + 0.2,
-    spanLength,
-    0.6,
-    0,
-    endY - 1,
-    endY + archRise + 1.8,
-  );
-  collisions.addBox(
-    'bridge_parapet_south',
-    bx,
-    bz + deckWidth * 0.5 - 0.2,
-    spanLength,
-    0.6,
-    0,
-    endY - 1,
-    endY + archRise + 1.8,
-  );
 
   return g;
 }
@@ -213,6 +215,14 @@ export function buildMossgateRuins(
   addMesh(g, monoBaseGeo, materials.darkStone, 0, 0.55, 0.8);
   addMesh(g, monoPillarGeo, materials.mossyStone, 0, 1.85, 0.8);
   addMesh(g, runeStripGeo, materials.runeGlow, 0, 2.0, 1.15, false, false);
+
+  // Register walkable flagstone sanctuary deck (P0-05 / P3-01: aligns player foot height with slab top Y = baseY + 0.40)
+  collisions.addWalkableDeck({
+    id: 'mossgate_sanctuary_slab',
+    surface: 'stone',
+    contains: (wx, wz) => Math.abs(wx - rx) <= 7.0 && Math.abs(wz - rz) <= 5.5,
+    getHeight: () => baseY + 0.4,
+  });
 
   // Colliders for major pillars & monolith (leaving archways cleanly walkable!)
   collisions.addBox('mossgate_main_left', rx - 2.9, rz - 2.5, 1.8, 1.8, 0, baseY - 1, baseY + 11);
