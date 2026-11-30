@@ -41,6 +41,7 @@ export class InputManager {
   private virtualMoveX = 0;
   private virtualMoveZ = 0;
   private virtualSprinting = false;
+  private virtualBlocking = false;
 
   constructor(element: HTMLElement, callbacks: InputCallbacks = {}) {
     this.element = element;
@@ -67,6 +68,8 @@ export class InputManager {
       this.rightMouseBlocking = false;
       this.virtualMoveX = 0;
       this.virtualMoveZ = 0;
+      this.virtualBlocking = false;
+      this.virtualSprinting = false;
       this.activePointers.clear();
       this.lastPinchDistance = null;
     }
@@ -86,6 +89,11 @@ export class InputManager {
   setVirtualSprint(active: boolean): void {
     this.callbacks.onUserGesture?.();
     this.virtualSprinting = active;
+  }
+
+  setVirtualBlock(active: boolean): void {
+    this.callbacks.onUserGesture?.();
+    this.virtualBlocking = !this.movementBlocked && active;
   }
 
   triggerVirtualJump(): void {
@@ -142,7 +150,8 @@ export class InputManager {
   }
 
   isBlocking(): boolean {
-    return !this.movementBlocked && (this.rightMouseBlocking || this.keys.has('KeyR'));
+    return !this.movementBlocked &&
+      (this.rightMouseBlocking || this.virtualBlocking || this.keys.has('KeyR'));
   }
 
   consumeJump(): boolean {
@@ -213,6 +222,8 @@ export class InputManager {
     this.rightMouseBlocking = false;
     this.virtualMoveX = 0;
     this.virtualMoveZ = 0;
+    this.virtualBlocking = false;
+    this.virtualSprinting = false;
     this.activePointers.clear();
     this.lastPinchDistance = null;
   };
