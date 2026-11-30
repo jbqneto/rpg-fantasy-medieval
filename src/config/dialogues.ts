@@ -81,3 +81,47 @@ export const NPC_DIALOGUES: Record<string, NpcDialogue> = {
     ],
   },
 };
+
+export interface QuestTurnInDialogue {
+  greetingReady: string;
+  turnInChoiceLabel: string;
+  turnInReply: string;
+  greetingCompleted: string;
+  inProgressReminder: string;
+}
+
+export const QUEST_TURN_IN_DIALOGUES: Record<string, QuestTurnInDialogue> = {
+  npc_warden: {
+    greetingReady:
+      '"You carry the Mossgate Rune Shard, and the eastern road is quiet at last. Have you come to report the patrol complete?"',
+    turnInChoiceLabel: 'Deliver the Mossgate Relic and complete patrol.',
+    turnInReply:
+      '"Well fought, traveler. With the sentinel down and the ward shard recovered, Oakhaven can breathe again. Take the Watch\'s blessing and rest your blade."',
+    greetingCompleted:
+      '"The Mossgate road remains clear thanks to your blade. Oakhaven stands in your debt, Warden-friend."',
+    inProgressReminder:
+      '"The restless dead still hold the stones east of the bridge. Defeat the creatures along the Whisperwood trail and recover the relic at Mossgate Ruins."',
+  },
+  npc_innkeeper: {
+    greetingReady:
+      '"By the Hearth! You made it back from Mossgate with the relic in hand. Shall I pour a round in your honor?"',
+    turnInChoiceLabel: 'Hand over the recovered Mossgate findings.',
+    turnInReply:
+      '"The whole taproom will sing of this tonight! Drink deep and take a hot meal on the house — your vitality is fully restored."',
+    greetingCompleted:
+      '"Always a warm seat by the fire for the hero of Mossgate. The cellar road is safe once more."',
+    inProgressReminder:
+      '"The road past Old Arch Bridge is still perilous. Clear the creatures near Mossgate Ruins and bring back word from the old stones."',
+  },
+  npc_smith: {
+    greetingReady:
+      '"I know that ring of ancient metal! You cleared the ruins and brought back the relic from Mossgate?"',
+    turnInChoiceLabel: 'Present the recovered Eldermere relic.',
+    turnInReply:
+      '"Finest work I have seen in twenty winters. I have honed your edge and tempered your gear — you are ready for anything in the Vale."',
+    greetingCompleted:
+      '"That Ironoak blade suits you well. May it never dull on the trails of Eldermere."',
+    inProgressReminder:
+      '"Head east across Old Arch Bridge into Whisperwood. Defeat the guards near Mossgate Ruins and claim the relic before returning."',
+  },
+};

@@ -92,6 +92,14 @@ export default function App() {
     engineRef.current?.resumeGame();
   }, []);
 
+  const handleSaveGame = useCallback(() => {
+    engineRef.current?.saveGame(false);
+  }, []);
+
+  const handleNewGame = useCallback(() => {
+    engineRef.current?.resetNewGame();
+  }, []);
+
   const handleVirtualMove = useCallback((x: number, z: number) => {
     engineRef.current?.setVirtualMove(x, z);
   }, []);
@@ -132,6 +140,8 @@ export default function App() {
         onDialogueChoice={handleDialogueChoice}
         onPause={handlePause}
         onResume={handleResume}
+        onSaveGame={handleSaveGame}
+        onNewGame={handleNewGame}
         onVirtualMove={handleVirtualMove}
         onVirtualSprint={handleVirtualSprint}
         onVirtualJump={handleVirtualJump}

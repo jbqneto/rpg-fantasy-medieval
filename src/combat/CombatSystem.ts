@@ -477,6 +477,42 @@ export class CombatSystem {
     this.respawnNoticeRemaining = 4;
   }
 
+  /** Set player health and stamina directly (e.g. from SaveSystem or quest completion reward). */
+  setVitals(health: number, stamina: number): void {
+    this.health = Math.max(1, Math.min(PLAYER_STATS.maxHealth, Math.round(health)));
+    this.stamina = Math.max(0, Math.min(PLAYER_STATS.maxStamina, Math.round(stamina)));
+  }
+
+  /** Restore full player health and stamina on quest turn-in reward or New Game reset. */
+  restoreFullVitals(): void {
+    this.health = PLAYER_STATS.maxHealth;
+    this.stamina = PLAYER_STATS.maxStamina;
+  }
+
+  /** Mark previously collected loot IDs as already looted on save load so drops are not duplicated. */
+  restoreCollectedLoot(collectedLootIds: readonly string[]): void {
+    this.loot.length = 0;
+    this.looted.clear();
+    for (const key of Object.keys(this.questItems)) {
+      delete this.questItems[key];
+    }
+    for (const rawId of collectedLootIds) {
+      const id = rawId.trim();
+      if (!id) continue;
+      const encId = id.startsWith('loot_') ? id.slice(5) : id;
+      this.looted.add(encId);
+      const enc = this.enemies.find((e) => e.def.id === encId);
+      if (enc) {
+        const item = LOOT_ITEMS[enc.def.lootItemId];
+        if (item?.kind === 'quest') {
+          this.questItems[item.id] = (this.questItems[item.id] ?? 0) + 1;
+        }
+      } else if (id in LOOT_ITEMS && LOOT_ITEMS[id].kind === 'quest') {
+        this.questItems[id] = (this.questItems[id] ?? 0) + 1;
+      }
+    }
+  }
+
   getEnemyPresentations(): EnemyPresentation[] {
     return this.enemies.map((enemy) => ({
       id: enemy.def.id,

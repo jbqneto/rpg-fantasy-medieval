@@ -36,6 +36,8 @@ interface HudOverlayProps {
   onDialogueChoice: (index: number) => void;
   onPause: () => void;
   onResume: () => void;
+  onSaveGame?: () => void;
+  onNewGame?: () => void;
   onVirtualMove: (x: number, z: number) => void;
   onVirtualSprint: (active: boolean) => void;
   onVirtualJump: () => void;
@@ -58,6 +60,8 @@ export function HudOverlay({
   onDialogueChoice,
   onPause,
   onResume,
+  onSaveGame,
+  onNewGame,
   onVirtualMove,
   onVirtualSprint,
   onVirtualJump,
@@ -161,7 +165,42 @@ export function HudOverlay({
             </button>
           </div>
         ) : (
-          <div className="hidden md:block w-[180px] shrink-0" />
+          <div className="hidden md:flex flex-col items-end gap-1.5 w-[240px] shrink-0">
+            {hud.quest && (
+              <div
+                className="rounded-md border px-3 py-2 text-right backdrop-blur-sm"
+                style={{
+                  backgroundColor: 'var(--hud-surface)',
+                  borderColor:
+                    hud.quest.phase === 'ready_to_turn_in'
+                      ? 'rgba(216, 163, 74, 0.7)'
+                      : 'var(--hud-border)',
+                }}
+              >
+                <div
+                  className="text-[10px] uppercase tracking-widest font-semibold"
+                  style={{ color: 'var(--hud-accent)' }}
+                >
+                  {hud.quest.title}
+                </div>
+                <div className="mt-0.5 text-xs leading-snug" style={{ color: 'var(--hud-text)' }}>
+                  {hud.quest.objectiveText}
+                </div>
+              </div>
+            )}
+            {hud.saveNotice && (
+              <div
+                className="rounded-md border px-2.5 py-1 text-[11px] font-medium"
+                style={{
+                  backgroundColor: 'var(--hud-surface-strong)',
+                  borderColor: 'rgba(216, 163, 74, 0.45)',
+                  color: 'var(--hud-accent)',
+                }}
+              >
+                {hud.saveNotice}
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -371,10 +410,37 @@ export function HudOverlay({
               </div>
             </div>
 
-            <div className="mt-6 flex items-center justify-between">
-              <span className="text-xs" style={{ color: 'var(--hud-muted)' }}>
-                Press Esc to resume
-              </span>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {onSaveGame && (
+                  <button
+                    type="button"
+                    onClick={onSaveGame}
+                    className="px-3 py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--hud-surface)',
+                      borderColor: 'var(--hud-border)',
+                      color: 'var(--hud-text)',
+                    }}
+                  >
+                    Save Game
+                  </button>
+                )}
+                {onNewGame && (
+                  <button
+                    type="button"
+                    onClick={onNewGame}
+                    className="px-3 py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: 'var(--hud-surface)',
+                      borderColor: 'var(--hud-border)',
+                      color: 'var(--hud-muted)',
+                    }}
+                  >
+                    New Game
+                  </button>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={onResume}

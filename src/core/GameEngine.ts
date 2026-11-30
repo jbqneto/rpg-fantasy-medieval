@@ -22,7 +22,9 @@ import { LightingSystem } from '../rendering/LightingSystem';
 import { MaterialLibrary } from '../rendering/MaterialLibrary';
 import { AudioSystem } from '../systems/AudioSystem';
 import { InteractionSystem } from '../systems/InteractionSystem';
-import { DialogueChoice, DialogueChoiceKind, NPC_DIALOGUES } from '../config/dialogues';
+import { CANONICAL_QUEST_ID, QuestSystem } from '../systems/QuestSystem';
+import { clearSave, loadFromStorage, saveToStorage } from '../systems/SaveSystem';
+import { DialogueChoice, DialogueChoiceKind, NPC_DIALOGUES, QUEST_TURN_IN_DIALOGUES } from '../config/dialogues';
 import { NpcSystem } from '../world/NpcSystem';
 import { WorldBuilder } from '../world/WorldBuilder';
 import { CollisionSystem } from './CollisionSystem';
@@ -86,6 +88,7 @@ export class GameEngine {
   private interactions: InteractionSystem;
   private audio: AudioSystem;
   private input: InputManager;
+  private quest = new QuestSystem();
 
   private qualityId: QualityPresetId;
   private lightingId: LightingPresetId;
@@ -94,6 +97,8 @@ export class GameEngine {
   private readonly dialogueListeners = new Set<(event: DialogueChoiceEvent) => void>();
   private bannerRegion: RegionDefinition | null = null;
   private bannerTimeoutId: number | null = null;
+  private saveNotice: string | null = null;
+  private saveNoticeTimeoutId: number | null = null;
   private webglLost = false;
   private loadingProgress = 0.15;
   private loadingLabel = 'Initializing physics and valley terrain...';
@@ -198,19 +203,59 @@ export class GameEngine {
     this.input.setSensitivity(initialSensitivity);
     this.input.setMovementBlocked(true); // Unlocked as soon as async init completes
 
-    // 5. Event Subscriptions (Region discovery banners & future extension hooks)
+    // 5. Event Subscriptions (Region discovery banners, Quest progression & Save hooks)
     // Combat feedback rides the event bus so it stays per enemy (packs, focus switches).
     this.events.on('enemyDamaged', ({ enemyId, x, y, z }) => {
       this.combatVisuals.enemyHit(enemyId, x, y, z);
       this.audio.playCombatSfx('hit');
     });
-    this.events.on('enemyKilled', () => this.audio.playCombatSfx('death'));
-    this.events.on('lootCollected', () => {
+    this.events.on('enemyKilled', ({ enemyId, archetypeId }) => {
+      this.audio.playCombatSfx('death');
+      if (this.quest.recordEnemyKilled(enemyId, archetypeId)) {
+        const snap = this.quest.getSnapshot();
+        if (snap.phase === 'ready_to_turn_in') {
+          this.showSaveNotice('Objectives complete! Return to Oakhaven');
+        }
+        this.saveGame(true);
+        this.pushHudSnapshot();
+      }
+    });
+    this.events.on('lootCollected', ({ lootId, itemId, kind }) => {
       this.audio.playInspectChime();
+      const isRelic = kind === 'quest' || itemId === 'mossgate_shard' || itemId === 'relic_iron' || itemId === 'briar_pelt';
+      if (this.quest.recordLootCollected(lootId, isRelic)) {
+        const snap = this.quest.getSnapshot();
+        if (snap.phase === 'ready_to_turn_in') {
+          this.showSaveNotice('Mossgate Relic recovered! Return to Oakhaven');
+        }
+        this.saveGame(true);
+      }
       this.pushHudSnapshot();
     });
     this.events.on('regionEntered', ({ region }) => {
       this.showRegionBanner(region);
+      if (this.quest.recordRegionEntered(region.id)) {
+        this.saveGame(true);
+        this.pushHudSnapshot();
+      }
+    });
+
+    this.onDialogueChoice((ev) => {
+      if (ev.kind === 'accept') {
+        if (this.quest.canTurnIn() && this.quest.completeQuest(ev.npcId)) {
+          this.combat.restoreFullVitals();
+          this.audio.playInspectChime();
+          this.showSaveNotice('Quest Completed! Vitality Restored & Progress Saved');
+          this.saveGame(true);
+          this.pushHudSnapshot();
+          return;
+        }
+        if (this.quest.acceptQuest(ev.questId ?? CANONICAL_QUEST_ID, ev.npcId)) {
+          this.showSaveNotice('Quest Accepted: Shadows Over Mossgate');
+          this.saveGame(true);
+          this.pushHudSnapshot();
+        }
+      }
     });
 
     this.extensions.initialize({
@@ -223,8 +268,9 @@ export class GameEngine {
       getCurrentRegionId: () => this.interactions.currentRegion?.id ?? null,
     });
 
-    // Apply initial quality preset
+    // Apply initial quality preset & restore local save if present (P4-04)
     this.applyQualityPreset(this.qualityId);
+    this.loadGame(true);
 
     // Initial camera & atmosphere frame before pre-compile
     this.thirdPersonCamera.update(
@@ -269,6 +315,11 @@ export class GameEngine {
           this.thirdPersonCamera.camera.position.set(0, 0, 0);
         },
         interact: () => this.handleInteractPress(),
+        chooseDialogue: (index: number) => this.chooseDialogue(index),
+        saveGame: () => this.saveGame(false),
+        loadGame: () => this.loadGame(false),
+        newGame: () => this.resetNewGame(),
+        getQuestState: () => this.quest.getSnapshot(),
       };
     }
 
@@ -491,8 +542,14 @@ export class GameEngine {
 
     const dialogue = focused.category === 'NPC' ? NPC_DIALOGUES[focused.id] : undefined;
     if (dialogue) {
-      this.activeDialogue = { npc: focused, line: dialogue.greeting, choices: [...dialogue.choices] };
+      this.activeDialogue = this.buildNpcDialogueState(focused, dialogue);
     } else {
+      if (focused.id === 'mossgate_monolith') {
+        if (this.quest.recordLootCollected('mossgate_monolith', true)) {
+          this.showSaveNotice('Mossgate Relic Inscription Recovered');
+          this.saveGame(true);
+        }
+      }
       this.activeLore = focused;
     }
     this.stateMachine.transition('inspecting');
@@ -500,6 +557,158 @@ export class GameEngine {
     this.input.exitPointerLock();
     this.audio.playInspectChime();
     this.events.emit('interactableActivated', { interactable: focused });
+    this.pushHudSnapshot();
+  }
+
+  private buildNpcDialogueState(
+    npc: InteractableDefinition,
+    baseDialogue: { greeting: string; choices: DialogueChoice[] },
+  ): { npc: InteractableDefinition; line: string; choices: DialogueChoice[] } {
+    const qSnap = this.quest.getSnapshot();
+    const turnIn = QUEST_TURN_IN_DIALOGUES[npc.id];
+    const askChoices = baseDialogue.choices.filter((c) => c.kind !== 'accept');
+
+    if (turnIn && qSnap.phase === 'ready_to_turn_in' && this.quest.canTurnIn()) {
+      return {
+        npc,
+        line: turnIn.greetingReady,
+        choices: [
+          {
+            id: `${npc.id}_turn_in_quest`,
+            kind: 'accept',
+            label: turnIn.turnInChoiceLabel,
+            questId: CANONICAL_QUEST_ID,
+            reply: turnIn.turnInReply,
+          },
+          ...askChoices,
+        ],
+      };
+    }
+
+    if (turnIn && qSnap.phase === 'completed') {
+      return {
+        npc,
+        line: turnIn.greetingCompleted,
+        choices: [...askChoices],
+      };
+    }
+
+    if (turnIn && (qSnap.phase === 'accepted' || qSnap.phase === 'in_forest')) {
+      return {
+        npc,
+        line: turnIn.inProgressReminder,
+        choices: [...askChoices],
+      };
+    }
+
+    return {
+      npc,
+      line: baseDialogue.greeting,
+      choices: [...baseDialogue.choices],
+    };
+  }
+
+  private showSaveNotice(message: string): void {
+    this.saveNotice = message;
+    if (this.saveNoticeTimeoutId !== null) {
+      window.clearTimeout(this.saveNoticeTimeoutId);
+    }
+    this.saveNoticeTimeoutId = window.setTimeout(() => {
+      this.saveNotice = null;
+      this.pushHudSnapshot();
+    }, 3200);
+    this.pushHudSnapshot();
+  }
+
+  saveGame(silent = false): boolean {
+    const combatSnap = this.combat.getSnapshot();
+    const ok = saveToStorage({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      player: {
+        x: this.player.position.x,
+        y: this.player.position.y,
+        z: this.player.position.z,
+        yaw: this.player.facingYaw,
+        health: combatSnap.health,
+        stamina: combatSnap.stamina,
+      },
+      quest: this.quest.toSaveData(),
+      preferences: {
+        quality: this.qualityId,
+        lighting: this.lightingId,
+        sensitivity: this.input.getSensitivity(),
+        muted: this.audio.isMuted(),
+      },
+    });
+    if (!silent) {
+      this.showSaveNotice(ok ? 'Progress Saved' : 'Unable to save in current browser mode');
+    }
+    return ok;
+  }
+
+  loadGame(isBoot = false): boolean {
+    const saved = loadFromStorage();
+    if (!saved) {
+      if (!isBoot) {
+        this.showSaveNotice('No saved game found');
+      }
+      return false;
+    }
+
+    const ground = this.collisions.getGroundInfo(saved.player.x, saved.player.z, saved.player.y + 1.5);
+    const safeY = Math.max(ground.height, saved.player.y);
+    this.player.position.set(saved.player.x, safeY, saved.player.z);
+    this.player.velocity.set(0, 0, 0);
+    this.player.facingYaw = saved.player.yaw;
+    this.player.surfaceType = ground.surface;
+    this.player.grounded = true;
+    this.rangerModel.group.position.copy(this.player.position);
+    this.rangerModel.group.rotation.y = saved.player.yaw;
+    this.physics.syncPlayerPosition(saved.player.x, safeY, saved.player.z);
+
+    this.thirdPersonCamera.yaw = saved.player.yaw;
+    this.thirdPersonCamera.camera.position.set(0, 0, 0);
+
+    this.combat.setVitals(saved.player.health, saved.player.stamina);
+    this.combat.restoreCollectedLoot(saved.quest.collectedLootIds);
+    this.quest.restoreFromSave(saved.quest);
+
+    if (saved.preferences) {
+      this.qualityId = saved.preferences.quality;
+      this.applyQualityPreset(this.qualityId);
+      this.lightingId = saved.preferences.lighting;
+      this.lighting.setPreset(this.lightingId);
+      this.input.setSensitivity(saved.preferences.sensitivity);
+      if (saved.preferences.muted !== this.audio.isMuted()) {
+        this.audio.toggleMute();
+      }
+    }
+
+    if (!isBoot) {
+      this.showSaveNotice('Saved Progress Loaded');
+    }
+    this.pushHudSnapshot();
+    return true;
+  }
+
+  resetNewGame(): void {
+    clearSave();
+    this.quest.restoreFromSave(null);
+    this.combat.resetAfterDefeat();
+    this.combat.restoreCollectedLoot([]);
+    this.player.respawn(this.collisions);
+    this.physics.syncPlayerPosition(
+      this.player.position.x,
+      this.player.position.y,
+      this.player.position.z,
+    );
+    this.thirdPersonCamera.yaw = this.player.facingYaw;
+    this.thirdPersonCamera.camera.position.set(0, 0, 0);
+    if (this.stateMachine.isPaused()) {
+      this.resumeGame();
+    }
+    this.showSaveNotice('New Journey Started');
     this.pushHudSnapshot();
   }
 
@@ -592,6 +801,8 @@ export class GameEngine {
           if (this.combat.needsRespawn()) {
             this.player.respawn(this.collisions);
             this.combat.resetAfterDefeat();
+            this.quest.onPlayerDefeatedAndRespawned();
+            this.saveGame(true);
           }
           this.physics.syncPlayerPosition(
             this.player.position.x,
@@ -723,6 +934,8 @@ export class GameEngine {
       sensitivity: this.input.getSensitivity(),
       collisionFlash: this.player.collisionPulse,
       webglLost: this.webglLost,
+      saveNotice: this.saveNotice,
+      quest: this.quest.getSnapshot(),
     });
   }
 
@@ -733,6 +946,9 @@ export class GameEngine {
     clearTimeout(this.frameId);
     if (this.bannerTimeoutId !== null) {
       window.clearTimeout(this.bannerTimeoutId);
+    }
+    if (this.saveNoticeTimeoutId !== null) {
+      window.clearTimeout(this.saveNoticeTimeoutId);
     }
 
     this.resizeObserver.disconnect();
