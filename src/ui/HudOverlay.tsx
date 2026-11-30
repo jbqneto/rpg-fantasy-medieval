@@ -21,10 +21,11 @@ import type { HudSnapshot } from './HudTypes';
 import { CombatHud } from './CombatHud';
 import { CompassBar } from './CompassBar';
 import { MobileControls } from './MobileControls';
+import type { DisplayStrategy } from './displayStrategy';
 
 interface HudOverlayProps {
   hud: HudSnapshot;
-  isMobile: boolean;
+  strategy: DisplayStrategy;
   dockCollapsed: boolean;
   onToggleDock: () => void;
   onSelectLighting: (id: LightingPresetId) => void;
@@ -38,6 +39,9 @@ interface HudOverlayProps {
   onVirtualMove: (x: number, z: number) => void;
   onVirtualSprint: (active: boolean) => void;
   onVirtualJump: () => void;
+  onVirtualAttack: () => void;
+  onVirtualDodge: () => void;
+  onVirtualBlock: (active: boolean) => void;
 }
 
 const LIGHTING_ORDER: LightingPresetId[] = ['golden', 'mist', 'dusk'];
@@ -45,7 +49,7 @@ const QUALITY_ORDER: QualityPresetId[] = ['low', 'medium', 'high'];
 
 export function HudOverlay({
   hud,
-  isMobile,
+  strategy,
   dockCollapsed,
   onToggleDock,
   onSelectLighting,
@@ -59,8 +63,12 @@ export function HudOverlay({
   onVirtualMove,
   onVirtualSprint,
   onVirtualJump,
+  onVirtualAttack,
+  onVirtualDodge,
+  onVirtualBlock,
 }: HudOverlayProps) {
   const [showControls, setShowControls] = useState(false);
+  const isMobile = strategy.id === 'mobile';
 
   const interactPromptText = hud.focusedInteractable
     ? hud.focusedInteractable.action === 'toggle_door'
@@ -81,7 +89,7 @@ export function HudOverlay({
         }}
       />
 
-      <CombatHud combat={hud.combat} />
+      <CombatHud combat={hud.combat} density={strategy.hudDensity} />
 
       {/* TOP BAR ZONE: Quiet Realm Mark (Left) + Compass (Center) + Mobile Menu (Right) */}
       <div
@@ -92,9 +100,11 @@ export function HudOverlay({
           paddingRight: 'max(1rem, env(safe-area-inset-right))',
         }}
       >
-        <div className="pointer-events-none min-w-0">
+        <div className={isMobile ? "pointer-events-none min-w-0 max-w-[53vw]" : "pointer-events-none min-w-0"}>
           <h1
-            className="font-display text-sm sm:text-lg font-semibold tracking-wide whitespace-nowrap"
+            className={isMobile
+              ? "font-display text-xs font-semibold tracking-wide truncate"
+              : "font-display text-sm sm:text-lg font-semibold tracking-wide whitespace-nowrap"}
             style={{
               color: 'var(--hud-text)',
               textShadow: '0 2px 10px rgba(0,0,0,0.75)',
@@ -103,27 +113,29 @@ export function HudOverlay({
             {WORLD_CONFIG.NAME}
           </h1>
           <div
-            className="mt-0.5 flex items-center gap-2 text-[11px] sm:text-xs whitespace-nowrap"
+            className={isMobile
+              ? "mt-0.5 flex min-w-0 items-center text-[10px]"
+              : "mt-0.5 flex items-center gap-2 text-[11px] sm:text-xs whitespace-nowrap"}
             style={{
               color: 'var(--hud-muted)',
               textShadow: '0 1px 6px rgba(0,0,0,0.85)',
             }}
           >
-            <span style={{ color: '#e6dcc9' }}>{hud.currentRegionName}</span>
-            <span aria-hidden="true">·</span>
-            <span>
-              {isMobile
-                ? 'Arraste para girar a câmera'
-                : hud.pointerLocked
-                  ? 'Mouse Look (Esc to pause)'
-                  : 'Click or Drag to Orbit'}
-            </span>
+            <span className="truncate" style={{ color: '#e6dcc9' }}>{hud.currentRegionName}</span>
+            {!isMobile && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{hud.pointerLocked ? 'Mouse Look (Esc to pause)' : 'Click or Drag to Orbit'}</span>
+              </>
+            )}
           </div>
         </div>
 
-        <div className="hidden md:block">
-          <CompassBar cameraYaw={hud.cameraYaw} landmarks={hud.landmarks} />
-        </div>
+        {strategy.showCompass && (
+          <div className="hidden md:block">
+            <CompassBar cameraYaw={hud.cameraYaw} landmarks={hud.landmarks} />
+          </div>
+        )}
 
         {/* On mobile, place compact Audio + Pause buttons in top-right so bottom stays clear for thumbs */}
         {isMobile ? (
@@ -348,28 +360,45 @@ export function HudOverlay({
 
             <div className="my-4 h-px w-full bg-white/10" />
 
-            <div className="grid grid-cols-2 gap-x-5 gap-y-1.5 text-xs">
-              <div className="flex justify-between gap-2">
-                <span style={{ color: 'var(--hud-muted)' }}>Move / Sprint</span>
-                <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>WASD / Shift</span>
+            {isMobile ? (
+              <div className="rounded border border-white/10 bg-black/20 px-3 py-2 text-xs leading-relaxed"
+                style={{ color: 'var(--hud-muted)' }}>
+                Use o joystick para andar, Correr para acelerar e Pular para saltar.
+                Toque em Atacar ou Esquivar; segure Defender para bloquear.
+                Arraste no cenário para girar a câmera.
               </div>
-              <div className="flex justify-between gap-2">
-                <span style={{ color: 'var(--hud-muted)' }}>Jump</span>
-                <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>Space</span>
+            ) : (
+              <div className="grid grid-cols-2 gap-x-5 gap-y-1.5 text-xs">
+                <div className="flex justify-between gap-2">
+                  <span style={{ color: 'var(--hud-muted)' }}>Move / Sprint</span>
+                  <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>WASD / Shift</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span style={{ color: 'var(--hud-muted)' }}>Jump</span>
+                  <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>Space</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span style={{ color: 'var(--hud-muted)' }}>Attack / Block</span>
+                  <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>F / R</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span style={{ color: 'var(--hud-muted)' }}>Dodge</span>
+                  <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>Q</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span style={{ color: 'var(--hud-muted)' }}>Interact / Door</span>
+                  <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>E</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span style={{ color: 'var(--hud-muted)' }}>Camera / Zoom</span>
+                  <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>Mouse / Wheel</span>
+                </div>
               </div>
-              <div className="flex justify-between gap-2">
-                <span style={{ color: 'var(--hud-muted)' }}>Interact / Door</span>
-                <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>E</span>
-              </div>
-              <div className="flex justify-between gap-2">
-                <span style={{ color: 'var(--hud-muted)' }}>Camera / Zoom</span>
-                <span className="font-mono-tabular" style={{ color: 'var(--hud-text)' }}>Mouse / Wheel</span>
-              </div>
-            </div>
+            )}
 
             <div className="mt-6 flex items-center justify-between">
               <span className="text-xs" style={{ color: 'var(--hud-muted)' }}>
-                Press Esc to resume
+                {isMobile ? 'Toque para voltar ao jogo' : 'Press Esc to resume'}
               </span>
               <button
                 type="button"
@@ -477,19 +506,22 @@ export function HudOverlay({
       )}
 
       {/* MOBILE TOUCH CONTROLS (shown automatically when mobile display is detected) */}
-      {isMobile && hud.gameState === 'playing' && !hud.activeLore && (
+      {strategy.showTouchControls && hud.gameState === 'playing' && !hud.activeLore && (
         <MobileControls
           focusedInteractable={hud.focusedInteractable}
           tavernDoorOpen={hud.tavernDoorOpen}
           onMove={onVirtualMove}
           onSprintChange={onVirtualSprint}
           onJump={onVirtualJump}
+          onAttack={onVirtualAttack}
+          onDodge={onVirtualDodge}
+          onBlockChange={onVirtualBlock}
           onInteract={onInspect}
         />
       )}
 
       {/* DESKTOP BOTTOM ZONE: Contextual [E] Prompt + Controls Popover + Unified Collapsible Control Dock */}
-      {!isMobile && (
+      {strategy.showDesktopDock && (
         <div className="flex flex-col items-center pb-4 px-4 gap-2.5">
           {/* Proximity [E] Interaction Prompt */}
           {hud.focusedInteractable && hud.gameState === 'playing' && !hud.activeLore && (
