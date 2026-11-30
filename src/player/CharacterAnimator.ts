@@ -29,9 +29,18 @@ export class CharacterAnimator {
         ? this.mapExternalClips(externalClips)
         : this.buildProceduralRangerClips();
 
+    // clipAction() returns one shared action per clip; fallbacks reuse clips (idle as
+    // landing), so clone repeats or LoopOnce on one state would freeze the other.
+    const used = new Set<THREE.AnimationClip>();
+    const actionFor = (clip: THREE.AnimationClip): THREE.AnimationAction => {
+      const action = this.mixer.clipAction(used.has(clip) ? clip.clone() : clip);
+      used.add(clip);
+      return action;
+    };
+
     for (const [state, clip] of Object.entries(clips) as [CharacterAnimState, THREE.AnimationClip][]) {
       if (!clip) continue;
-      const action = this.mixer.clipAction(clip);
+      const action = actionFor(clip);
       if (state === 'jumpStart' || state === 'landing') {
         action.loop = THREE.LoopOnce;
         action.clampWhenFinished = true;

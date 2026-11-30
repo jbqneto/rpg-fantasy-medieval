@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PlayerAnimState } from '../config/constants';
 import { MaterialLibrary } from '../rendering/MaterialLibrary';
+import { repairInvisibleMaskMaterials } from '../assets/ModelPlacement';
 import { CharacterAnimator } from './CharacterAnimator';
 
 interface DustPuff {
@@ -283,6 +284,7 @@ export class RangerModel {
   }
 
   attachExternalModel(root: THREE.Object3D, externalClips: THREE.AnimationClip[]): void {
+    repairInvisibleMaskMaterials(root);
     this.externalMount.clear();
     this.externalMount.add(root);
     this.bodyRig.visible = false;

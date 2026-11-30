@@ -3,6 +3,7 @@ import { GLTFLoader, GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { ASSET_MANIFEST, AssetManifestEntry } from './AssetManifest';
+import { repairInvisibleMaskMaterials } from './ModelPlacement';
 
 export interface LoadedModelAsset {
   entry: AssetManifestEntry;
@@ -90,6 +91,7 @@ export class AssetManager {
       });
 
       const root = gltf.scene;
+      repairInvisibleMaskMaterials(root);
       // Normalize scale, ground bottom-center pivot, and configure shadows
       root.scale.setScalar(entry.normalizeScale);
       if (entry.rotationOffsetY) {

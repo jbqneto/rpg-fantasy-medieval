@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { fitModelToBounds } from '../assets/ModelPlacement';
+import { fitModelToBounds, repairInvisibleMaskMaterials } from '../assets/ModelPlacement';
 
 describe('fitModelToBounds', () => {
   it('fits oversized geometry within a footprint and rests on the floor', () => {
@@ -25,5 +25,20 @@ describe('fitModelToBounds', () => {
     expect(new THREE.Box3().setFromObject(tree).getSize(new THREE.Vector3()).y).toBeCloseTo(8);
     expect(fitModelToBounds(new THREE.Group(), { targetHeight: 8 })).toBe(false);
     tree.geometry.dispose();
+  });
+});
+
+describe('repairInvisibleMaskMaterials', () => {
+  it('makes untextured zero-alpha MASK materials opaque and leaves real cutouts alone', () => {
+    const broken = new THREE.MeshStandardMaterial({ opacity: 0, alphaTest: 0.5 });
+    const cutout = new THREE.MeshStandardMaterial({ opacity: 0, alphaTest: 0.5, map: new THREE.Texture() });
+    const plain = new THREE.MeshStandardMaterial();
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(new THREE.BoxGeometry(), [broken, plain]), new THREE.Mesh(new THREE.BoxGeometry(), cutout));
+    expect(repairInvisibleMaskMaterials(group)).toBe(1);
+    expect(broken.opacity).toBe(1);
+    expect(broken.alphaTest).toBe(0);
+    expect(cutout.alphaTest).toBe(0.5);
+    expect(plain.opacity).toBe(1);
   });
 });

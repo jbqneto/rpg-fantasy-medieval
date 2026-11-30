@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { AssetManager } from '../assets/AssetManager';
-import { fitModelToBounds } from '../assets/ModelPlacement';
+import { fitModelToBounds, repairInvisibleMaskMaterials } from '../assets/ModelPlacement';
 import type { CombatPresentationState } from '../combat/CombatSystem';
 
 /**
@@ -72,7 +72,9 @@ export class CombatVisuals {
   installEnemyModel(assets: AssetManager): boolean {
     if (!assets.isInstalled('skeleton_warrior_future')) return false;
     const model = assets.instantiateModel('skeleton_warrior_future');
-    if (!model || !fitModelToBounds(model.root, { targetHeight: 1.8 })) return false;
+    if (!model) return false;
+    repairInvisibleMaskMaterials(model.root);
+    if (!fitModelToBounds(model.root, { targetHeight: 1.8 })) return false;
     this.enemyModel.add(model.root);
     this.proceduralModel.visible = false;
 

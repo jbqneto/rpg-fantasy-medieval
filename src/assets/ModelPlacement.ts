@@ -42,3 +42,26 @@ export function fitModelToBounds(model: THREE.Object3D, options: ModelFitOptions
   model.position.z -= center.z;
   return true;
 }
+
+/**
+ * Quaternius exports ship `alphaMode: MASK` with base-colour alpha 0 and no texture,
+ * so three.js discards every fragment and only the shadow pass draws the mesh.
+ * Makes such untextured, fully-masked materials opaque. Returns how many were fixed.
+ */
+export function repairInvisibleMaskMaterials(root: THREE.Object3D): number {
+  let repaired = 0;
+  root.traverse((obj) => {
+    const mesh = obj as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
+      const m = material as THREE.MeshStandardMaterial;
+      if (m && m.alphaTest > 0 && m.opacity < m.alphaTest && !m.map && !m.alphaMap) {
+        m.opacity = 1;
+        m.alphaTest = 0;
+        m.needsUpdate = true;
+        repaired++;
+      }
+    }
+  });
+  return repaired;
+}

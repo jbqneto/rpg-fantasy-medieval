@@ -1,5 +1,23 @@
 {
   "version": "1.0.0",
-  "note": "List installed external GLB asset IDs from src/assets/AssetManifest.ts after placing downloaded CC0/QAL packs into public/assets/.",
-  "installed": []
+  "installed": [
+    "adventurer_hero",
+    "skeleton_warrior_future",
+    "quaternius_sword",
+    "modular_wall",
+    "modular_window",
+    "modular_door",
+    "modular_roof_small",
+    "modular_roof_large",
+    "prop_wagon",
+    "prop_vine",
+    "prop_fence",
+    "pine_tree",
+    "pine_tree_alt",
+    "oak_tree",
+    "oak_tree_alt",
+    "rock_medium_a",
+    "rock_medium_b",
+    "flower_group"
+  ]
 }
