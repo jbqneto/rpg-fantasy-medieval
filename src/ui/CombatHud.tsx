@@ -56,7 +56,7 @@ export function CombatHud({
       {combat.enemyAlive && combat.enemyEngaged && (
         <div
           className={compact
-            ? 'pointer-events-none fixed left-1/2 top-[6.25rem] w-36 -translate-x-1/2 text-center'
+            ? 'pointer-events-none fixed left-1/2 top-[9.5rem] w-36 -translate-x-1/2 text-center'
             : 'pointer-events-none fixed left-1/2 top-28 w-52 -translate-x-1/2 text-center'}
         >
           <div className={compact
