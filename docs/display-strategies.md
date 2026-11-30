@@ -24,6 +24,27 @@ viewport may be smaller than a tablet. A touch-first device or compact hybrid
 uses the mobile strategy. Browser landscape changes update UI strategy and
 graphics quality without replacing the scene.
 
+### Mandatory landscape play on mobile
+
+Mobile devices with a portrait viewport show `MobileLandscapeGate`: a fullscreen
+Portuguese prompt, **"Vire o celular para jogar"**. The HUD, buttons and the
+active 3D gameplay are blocked until the device is horizontal. The same
+`useDisplayStrategy` hook tracks changes using resize, orientationchange and
+pointer-capability events. Rotating back to landscape **immediately clears the
+gate** without reloading the scene or resetting the character. Desktop users
+are never gated merely because their browser window is tall/narrow.
+
+`GameEngine.setOrientationBlocked()` suspends physics/combat/visual frames,
+clears virtual inputs, exits pointer lock and prevents interaction while the
+gate is shown. It does **not** transition the game state machine into `paused`:
+a player who intentionally opened Pause remains paused after rotating.
+
+**Why not force the screen API?** Web browsers do not universally allow
+`screen.orientation.lock('landscape')`; it can require fullscreen/PWA support
+or be rejected outright. A responsive, accessible gate guarantees landscape
+*gameplay* regardless of that API. The user must physically turn the device
+(or enable device auto-rotation).
+
 ### Manual graphic settings are respected
 
 The user can change quality from the pause menu or desktop dock. When a valid
@@ -73,9 +94,13 @@ bootstrap twice.
 
 ### Manual QA required before merge
 
-1. **Android portrait and landscape:** touch joystick, attack/block/dodge,
-   context interaction, pause/resume; no desktop dock or compass; HP/stamina
-   visible without covering fingers.
+1. **Android portrait and landscape:** portrait shows only the full-screen
+   rotation instruction; gameplay/input is suspended. Rotate to landscape,
+   confirm automatic unlock without WebGL reload; touch joystick,
+   attack/block/dodge, context interaction and pause/resume work with no
+   desktop dock or compass. Rotate portrait during an active fight and
+   confirm physics stops; rotate back and confirm progress continues.
+   Check that a game already paused stays paused across rotation.
 2. **Desktop 1080p:** mouse/keyboard controls, detailed HUD, desktop dock,
    full compass, initial high quality if unset.
 3. **Hybrid / DevTools narrow window:** mouse-only narrow windows still use
