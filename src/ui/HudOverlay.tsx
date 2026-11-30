@@ -8,7 +8,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CAMERA_CONFIG,
   LIGHTING_PRESETS,
@@ -67,6 +67,15 @@ export function HudOverlay({
   onVirtualJump,
 }: HudOverlayProps) {
   const [showControls, setShowControls] = useState(false);
+  const inModal = hud.gameState !== 'playing' || !!hud.activeLore || !!hud.dialogue;
+
+  // Back to gameplay: drop focus from the HUD button that opened/closed a modal so
+  // Enter/Space can't re-trigger it and the keyboard goes back to the game.
+  useEffect(() => {
+    if (!inModal && document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+      document.activeElement.blur();
+    }
+  }, [inModal]);
 
   const interactPromptText = hud.focusedInteractable
     ? hud.focusedInteractable.action === 'toggle_door'
@@ -121,7 +130,7 @@ export function HudOverlay({
             <span aria-hidden="true">·</span>
             <span>
               {isMobile
-                ? 'Arraste para girar a câmera'
+                ? 'Drag to turn the camera'
                 : hud.pointerLocked
                   ? 'Mouse Look (Esc to pause)'
                   : 'Click or Drag to Orbit'}
@@ -145,7 +154,7 @@ export function HudOverlay({
                 borderColor: 'var(--hud-border)',
                 color: hud.audioMuted ? 'var(--hud-muted)' : 'var(--hud-text)',
               }}
-              aria-label={hud.audioMuted ? 'Ativar áudio' : 'Silenciar áudio'}
+              aria-label={hud.audioMuted ? 'Unmute audio' : 'Mute audio'}
             >
               {hud.audioMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
             </button>
@@ -158,7 +167,7 @@ export function HudOverlay({
                 borderColor: 'var(--hud-border)',
                 color: 'var(--hud-text)',
               }}
-              aria-label="Abrir menu e opções"
+              aria-label="Open menu and options"
             >
               <Pause className="h-3.5 w-3.5" />
               <span>Menu</span>
@@ -322,6 +331,7 @@ export function HudOverlay({
                         key={id}
                         type="button"
                         onClick={() => onSelectLighting(id)}
+                        aria-pressed={active}
                         className="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap"
                         style={{
                           backgroundColor: active ? 'var(--hud-accent)' : 'transparent',
@@ -345,6 +355,7 @@ export function HudOverlay({
                         key={id}
                         type="button"
                         onClick={() => onSelectQuality(id)}
+                        aria-pressed={active}
                         className="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap"
                         style={{
                           backgroundColor: active ? 'rgba(244, 239, 230, 0.16)' : 'transparent',
@@ -449,6 +460,7 @@ export function HudOverlay({
               <button
                 type="button"
                 onClick={onResume}
+                autoFocus
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap"
                 style={{
                   backgroundColor: 'var(--hud-accent)',
@@ -518,6 +530,7 @@ export function HudOverlay({
               <button
                 type="button"
                 onClick={onCloseLore}
+                autoFocus
                 className="px-4 py-2 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 style={{
                   backgroundColor: 'var(--hud-accent)',
@@ -694,6 +707,7 @@ export function HudOverlay({
                           key={id}
                           type="button"
                           onClick={() => onSelectLighting(id)}
+                          aria-pressed={active}
                           className="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           style={{
                             backgroundColor: active ? 'var(--hud-accent)' : 'transparent',
@@ -722,6 +736,7 @@ export function HudOverlay({
                           key={id}
                           type="button"
                           onClick={() => onSelectQuality(id)}
+                          aria-pressed={active}
                           className="px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
                           style={{
                             backgroundColor: active ? 'rgba(244, 239, 230, 0.16)' : 'transparent',
@@ -824,6 +839,10 @@ function DialoguePanel({
 }) {
   const [selected, setSelected] = useState(0);
   const count = dialogue.choices.length;
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // React only honours autoFocus on form controls; move focus into the dialog for screen readers.
+  useEffect(() => panelRef.current?.focus(), []);
 
   useEffect(() => setSelected(0), [dialogue.line]);
 
@@ -851,6 +870,8 @@ function DialoguePanel({
         role="dialog"
         aria-modal="true"
         aria-labelledby="dialogue-speaker"
+        ref={panelRef}
+        tabIndex={-1}
         className="w-full max-w-lg rounded-lg border p-6 shadow-2xl"
         style={{ backgroundColor: 'var(--hud-surface-strong)', borderColor: 'rgba(216, 163, 74, 0.42)' }}
       >
@@ -882,6 +903,7 @@ function DialoguePanel({
                 type="button"
                 onClick={() => onChoose(i)}
                 onMouseEnter={() => setSelected(i)}
+                aria-current={i === selected ? 'true' : undefined}
                 className="w-full text-left px-3 py-2 rounded-md border text-sm transition-colors cursor-pointer"
                 style={{
                   borderColor: i === selected ? 'var(--hud-accent)' : 'var(--hud-border)',

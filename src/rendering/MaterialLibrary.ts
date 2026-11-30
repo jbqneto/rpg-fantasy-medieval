@@ -32,6 +32,8 @@ export class MaterialLibrary {
   private allMaterials: THREE.Material[] = [];
   private timeUniform = { value: 0 };
 
+  // P5-02: stone/wood/plaster are dielectrics (metalness 0). envMapIntensity < 1 on
+  // foliage/terrain stops the neutral studio IBL flattening forest shade; metals/water > 1 keep their sheen.
   constructor(maxAnisotropy: number, isSoftwareGl: boolean) {
     this.textures = createProceduralTextures(maxAnisotropy);
 
@@ -41,6 +43,7 @@ export class MaterialLibrary {
         map: this.textures.terrainDetailAlbedo,
         roughness: 0.93,
         metalness: 0.0,
+        envMapIntensity: 0.55,
       }),
     );
 
@@ -51,7 +54,7 @@ export class MaterialLibrary {
         bumpMap: this.textures.stoneBump,
         bumpScale: 0.14,
         roughness: 0.86,
-        metalness: 0.04,
+        metalness: 0.0,
       }),
     );
 
@@ -62,7 +65,7 @@ export class MaterialLibrary {
         bumpMap: this.textures.stoneBump,
         bumpScale: 0.18,
         roughness: 0.9,
-        metalness: 0.02,
+        metalness: 0.0,
       }),
     );
 
@@ -73,7 +76,7 @@ export class MaterialLibrary {
         bumpMap: this.textures.stoneBump,
         bumpScale: 0.16,
         roughness: 0.88,
-        metalness: 0.05,
+        metalness: 0.0,
       }),
     );
 
@@ -84,7 +87,8 @@ export class MaterialLibrary {
         bumpMap: this.textures.stoneBump,
         bumpScale: 0.16,
         roughness: 0.92,
-        metalness: 0.02,
+        metalness: 0.0,
+        envMapIntensity: 0.7,
       }),
     );
 
@@ -95,7 +99,7 @@ export class MaterialLibrary {
         bumpMap: this.textures.plasterTimberBump,
         bumpScale: 0.1,
         roughness: 0.84,
-        metalness: 0.02,
+        metalness: 0.0,
       }),
     );
 
@@ -105,8 +109,8 @@ export class MaterialLibrary {
         map: this.textures.slateRoofAlbedo,
         bumpMap: this.textures.slateRoofBump,
         bumpScale: 0.14,
-        roughness: 0.62,
-        metalness: 0.12,
+        roughness: 0.7,
+        metalness: 0.0,
       }),
     );
 
@@ -124,7 +128,7 @@ export class MaterialLibrary {
         color: 0x5c3e26,
         map: this.textures.woodPlankAlbedo,
         roughness: 0.82,
-        metalness: 0.03,
+        metalness: 0.0,
       }),
     );
 
@@ -133,7 +137,7 @@ export class MaterialLibrary {
         color: 0x9c7b59,
         map: this.textures.woodPlankAlbedo,
         roughness: 0.86,
-        metalness: 0.02,
+        metalness: 0.0,
       }),
     );
 
@@ -143,6 +147,7 @@ export class MaterialLibrary {
         map: this.textures.barkAlbedo,
         roughness: 0.94,
         metalness: 0.0,
+        envMapIntensity: 0.6,
       }),
     );
 
@@ -151,6 +156,7 @@ export class MaterialLibrary {
         color: 0xffffff,
         roughness: 0.84,
         metalness: 0.0,
+        envMapIntensity: 0.5,
         flatShading: true,
       }),
     );
@@ -160,6 +166,7 @@ export class MaterialLibrary {
         color: 0xffffff,
         roughness: 0.82,
         metalness: 0.0,
+        envMapIntensity: 0.5,
         flatShading: true,
       }),
     );
@@ -169,6 +176,7 @@ export class MaterialLibrary {
         color: 0xffffff,
         roughness: 0.88,
         metalness: 0.0,
+        envMapIntensity: 0.5,
         side: THREE.DoubleSide,
       }),
     );
@@ -178,6 +186,7 @@ export class MaterialLibrary {
         color: 0x454952,
         roughness: 0.36,
         metalness: 0.82,
+        envMapIntensity: 1.25,
       }),
     );
 
@@ -186,6 +195,7 @@ export class MaterialLibrary {
         color: 0xb88b4a,
         roughness: 0.28,
         metalness: 0.86,
+        envMapIntensity: 1.35,
       }),
     );
 
@@ -235,6 +245,7 @@ export class MaterialLibrary {
         color: 0x226e7d,
         roughness: 0.14,
         metalness: 0.08,
+        envMapIntensity: 1.2,
         clearcoat: isSoftwareGl ? 0.0 : 0.75,
         clearcoatRoughness: 0.12,
         normalMap: this.textures.waterNormal,
