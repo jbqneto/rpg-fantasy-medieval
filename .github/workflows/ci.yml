@@ -22,3 +22,9 @@ jobs:
       - run: bun run lint
       - run: bun run test
       - run: bun run build
+      - name: Verify the production bundle contains installed 3D assets
+        run: |
+          test -s dist/assets/characters/adventurer_hero.glb
+          test -s dist/assets/characters/skeleton_warrior.glb
+          test -s dist/assets/vegetation/pine_tree.glb
+          node -e "const m=require('./dist/assets/installed-packs.json'); for(const id of ['adventurer_hero','skeleton_warrior_future','pine_tree']) if(!m.installed.includes(id)) process.exit(1);"
