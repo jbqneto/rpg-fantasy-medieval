@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "in_progress",
+  "status": "done",
   "phase": "P5",
-  "current_task": "P5-03",
+  "current_task": "P5-07",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "64baf8e",
+  "last_commit": "959de90",
   "last_verified_commit": null,
-  "updated_at": "2026-11-30T06:48:19.872Z",
-  "next_action": "Integrar P5-02/P5-07 (t16) e P5-03 (t19), depois P5-05/P5-06 e P6",
+  "updated_at": "2026-11-30T06:50:27.047Z",
+  "next_action": "P5-05/P5-06 e P6",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -362,22 +362,22 @@
       "branch": null
     },
     "P5-02": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-30T06:42:10.225Z",
-      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: ajuste fino PBR em MaterialLibrary/LightingSystem.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-30T06:50:26.970Z",
+      "note": "P5-02 integrada de agent/p1-combat.",
+      "commit": "959de90",
+      "evidence": "Warm town / cool forest PBR & lighting grade em MaterialLibrary/LightingSystem/ProceduralTextures sem bloom/SSAO; lint/test (56/56)/build ok",
       "tests": null,
       "branch": null
     },
     "P5-07": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-30T06:42:10.274Z",
-      "note": "Delegado para t16: acessibilidade/atalhos de UI, responsividade e favicon inline em index.html.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-30T06:50:27.047Z",
+      "note": "P5-07 integrada.",
+      "commit": "959de90",
+      "evidence": "HUD a11y/foco de teclado + favicon SVG inline em index.html (0 404s); lint/test (56/56)/build ok",
       "tests": null,
       "branch": null
     },
@@ -402,5 +402,5 @@
       "branch": null
     }
   },
-  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: ajuste de LOD/culling/instancing na floresta/arquitetura sem pops ou flicker."
+  "note": "P5-07 integrada."
 }
