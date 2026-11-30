@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "in_progress",
+  "status": "done",
   "phase": "P6",
   "current_task": "P6-03",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "2cc8a8e",
+  "last_commit": "64baf8e",
   "last_verified_commit": null,
-  "updated_at": "2026-11-30T06:42:10.325Z",
-  "next_action": "P5-05/P5-06 e P6-01/P6-02/P6-04",
+  "updated_at": "2026-11-30T06:44:15.869Z",
+  "next_action": "Integrar P5-02/P5-07 (t16) e executar P5-05/P5-06 + P6-01/P6-02/P6-04",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -382,15 +382,15 @@
       "branch": null
     },
     "P6-03": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "haiku",
-      "last_event": "2026-11-30T06:42:10.325Z",
-      "note": "Delegado para t18 (Claude Haiku 5.5) em ../eldermere-p2-city: atualizar README.md.",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-30T06:44:15.869Z",
+      "note": "P6-03 integrada de agent/p2-city.",
+      "commit": "64baf8e",
+      "evidence": "README.md atualizado com instalacao, controles, screenshots reais (p2-08-02 e p3-07-07), limitacoes conhecidas e roteiro de QA",
       "tests": null,
       "branch": null
     }
   },
-  "note": "Delegado para t18 (Claude Haiku 5.5) em ../eldermere-p2-city: atualizar README.md."
+  "note": "P6-03 integrada de agent/p2-city."
 }
