@@ -1,9 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DESKTOP_DISPLAY_STRATEGY, MOBILE_DISPLAY_STRATEGY, resolveDisplayStrategy,
+  DESKTOP_DISPLAY_STRATEGY, MOBILE_DISPLAY_STRATEGY,
+  requiresMobileLandscape, resolveDisplayStrategy,
 } from '../ui/displayStrategy';
 
 describe('responsive display strategy', () => {
+  it('blocks mobile portrait gameplay and releases it in landscape', () => {
+    const phonePortrait = {
+      width: 390, height: 844, coarsePointer: true, maxTouchPoints: 5,
+    };
+    const phoneLandscape = {
+      width: 844, height: 390, coarsePointer: true, maxTouchPoints: 5,
+    };
+    expect(requiresMobileLandscape(phonePortrait)).toBe(true);
+    expect(requiresMobileLandscape(phoneLandscape)).toBe(false);
+    expect(resolveDisplayStrategy(phonePortrait)).toBe(MOBILE_DISPLAY_STRATEGY);
+    expect(resolveDisplayStrategy(phoneLandscape)).toBe(MOBILE_DISPLAY_STRATEGY);
+  });
+
+  it('never locks portrait desktop mouse users, even in narrow windows', () => {
+    expect(requiresMobileLandscape({
+      width: 400, height: 900, coarsePointer: false, maxTouchPoints: 0,
+    })).toBe(false);
+    expect(requiresMobileLandscape({
+      width: 900, height: 1300, coarsePointer: false, maxTouchPoints: 10,
+    }, DESKTOP_DISPLAY_STRATEGY)).toBe(false);
+  });
+
+  it('treats a portrait touch-first tablet as mobile landscape-required', () => {
+    const tablet = { width: 800, height: 1100, coarsePointer: true, maxTouchPoints: 5 };
+    expect(requiresMobileLandscape(tablet)).toBe(true);
+    expect(requiresMobileLandscape({ ...tablet, width: 1100, height: 800 })).toBe(false);
+  });
+
   it('uses touch controls and lightweight rendering on phones in portrait and landscape', () => {
     const portrait = resolveDisplayStrategy({
       width: 390, height: 844, coarsePointer: true, maxTouchPoints: 5,
