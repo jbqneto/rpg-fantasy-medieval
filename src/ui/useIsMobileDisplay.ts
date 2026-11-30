@@ -54,18 +54,24 @@ export function computeJoystickAxes(
   };
 }
 
-function readWindowMobileState(): boolean {
-  if (typeof window === 'undefined') return false;
+export function readMobileDisplayProbe(): MobileDisplayProbe {
+  if (typeof window === 'undefined') {
+    return { width: 1440, height: 900, coarsePointer: false, maxTouchPoints: 0 };
+  }
   const coarsePointer =
     typeof window.matchMedia === 'function'
       ? window.matchMedia('(pointer: coarse)').matches
       : false;
-  return detectMobileDisplay({
+  return {
     width: window.innerWidth,
     height: window.innerHeight,
     coarsePointer,
     maxTouchPoints: typeof navigator !== 'undefined' ? navigator.maxTouchPoints ?? 0 : 0,
-  });
+  };
+}
+
+function readWindowMobileState(): boolean {
+  return detectMobileDisplay(readMobileDisplayProbe());
 }
 
 export function useIsMobileDisplay(): boolean {
