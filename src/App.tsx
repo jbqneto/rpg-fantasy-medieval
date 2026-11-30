@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CAMERA_CONFIG, LightingPresetId, QualityPresetId } from './config/constants';
 import { GameEngine } from './core/GameEngine';
+import { loadGamePreferences } from './config/gamePreferences';
 import type { HudSnapshot } from './ui/HudTypes';
 import { HudOverlay } from './ui/HudOverlay';
-import { useIsMobileDisplay } from './ui/useIsMobileDisplay';
+import { useDisplayStrategy } from './ui/useDisplayStrategy';
 
 const INITIAL_HUD: HudSnapshot = {
   gameState: 'loading',
@@ -35,9 +36,12 @@ const INITIAL_HUD: HudSnapshot = {
 export default function App() {
   const canvasMountRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<GameEngine | null>(null);
-  const [hud, setHud] = useState<HudSnapshot>(INITIAL_HUD);
+  const strategy = useDisplayStrategy();
+  const [hud, setHud] = useState<HudSnapshot>(() => ({
+    ...INITIAL_HUD,
+    quality: loadGamePreferences(strategy.defaultQuality).quality,
+  }));
   const [dockCollapsed, setDockCollapsed] = useState(false);
-  const isMobile = useIsMobileDisplay();
 
   useEffect(() => {
     const mountEl = canvasMountRef.current;
@@ -46,7 +50,7 @@ export default function App() {
     const engine = new GameEngine(mountEl, {
       onHudUpdate: (snapshot) => setHud(snapshot),
       onToggleHud: () => setDockCollapsed((prev) => !prev),
-    });
+    }, strategy);
     engineRef.current = engine;
 
     return () => {
@@ -54,6 +58,11 @@ export default function App() {
       engineRef.current = null;
     };
   }, []);
+
+  // Keep the WebGL engine mounted while orientation/input capabilities change.
+  useEffect(() => {
+    engineRef.current?.setDisplayStrategy(strategy);
+  }, [strategy]);
 
   const handleSelectLighting = useCallback((id: LightingPresetId) => {
     engineRef.current?.setLighting(id);
@@ -99,6 +108,18 @@ export default function App() {
     engineRef.current?.triggerVirtualJump();
   }, []);
 
+  const handleVirtualAttack = useCallback(() => {
+    engineRef.current?.triggerVirtualAttack();
+  }, []);
+
+  const handleVirtualDodge = useCallback(() => {
+    engineRef.current?.triggerVirtualDodge();
+  }, []);
+
+  const handleVirtualBlock = useCallback((active: boolean) => {
+    engineRef.current?.setVirtualBlock(active);
+  }, []);
+
   const handleToggleDock = useCallback(() => {
     setDockCollapsed((prev) => !prev);
   }, []);
@@ -115,7 +136,7 @@ export default function App() {
       {/* Semantic HUD Overlay + Automatic Mobile Touch Controls */}
       <HudOverlay
         hud={hud}
-        isMobile={isMobile}
+        strategy={strategy}
         dockCollapsed={dockCollapsed}
         onToggleDock={handleToggleDock}
         onSelectLighting={handleSelectLighting}
@@ -129,6 +150,9 @@ export default function App() {
         onVirtualMove={handleVirtualMove}
         onVirtualSprint={handleVirtualSprint}
         onVirtualJump={handleVirtualJump}
+        onVirtualAttack={handleVirtualAttack}
+        onVirtualDodge={handleVirtualDodge}
+        onVirtualBlock={handleVirtualBlock}
       />
     </main>
   );
