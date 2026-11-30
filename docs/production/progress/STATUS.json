@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "done",
-  "phase": "P3",
-  "current_task": "P3-07",
+  "status": "in_progress",
+  "phase": "P4",
+  "current_task": "P4-05",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "59ae5de",
+  "last_commit": "12c44e8",
   "last_verified_commit": null,
-  "updated_at": "2026-11-30T06:30:17.943Z",
-  "next_action": "Finalizar P4-03 (Quest+Save wiring)",
+  "updated_at": "2026-11-30T06:31:45.177Z",
+  "next_action": "Fechar gate P4 e iniciar P5",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -282,12 +282,12 @@
       "branch": null
     },
     "P4-04": {
-      "status": "in_progress",
-      "agent": "argon",
-      "last_event": "2026-11-29T21:50:19.592Z",
-      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: modulo SaveSystem.ts (eldermere_save_v1, validacao/migracao/fallback seguro) + SaveSystem.test.ts.",
-      "commit": null,
-      "evidence": null,
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:31:45.125Z",
+      "note": "P4-04 totalmente integrada.",
+      "commit": "12c44e8",
+      "evidence": "SaveSystem eldermere_save_v1 conectado ao boot/Pause/QA + 6 testes unitarios em SaveSystem.test.ts",
       "tests": null,
       "branch": null
     },
@@ -312,15 +312,25 @@
       "branch": null
     },
     "P4-03": {
+      "status": "done",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:31:45.077Z",
+      "note": "P4-03 finalizada a partir do trabalho de t19 + HudOverlay.",
+      "commit": "12c44e8",
+      "evidence": "QuestSystem + SaveSystem integrados em GameEngine, App, HudOverlay (tracker + Save/New Game), dialogues e CombatSystem; lint/test (12 suites, 56/56)/build ok",
+      "tests": null,
+      "branch": null
+    },
+    "P4-05": {
       "status": "in_progress",
-      "agent": "argon",
-      "last_event": "2026-11-29T21:55:56.503Z",
-      "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: conectar QuestSystem + SaveSystem ao GameEngine, HudOverlay (objetivo + Save/Load no menu Pause) e reliquia de Mossgate.",
+      "agent": "hydrogen",
+      "last_event": "2026-11-30T06:31:45.177Z",
+      "note": "Executando QA completo de P4-05 no Chrome ANGLE (aceitar missao -> ponte -> matar monstros + coletar reliquia -> morrer/respawn -> reload -> entregar 2x idempotente).",
       "commit": null,
       "evidence": null,
       "tests": null,
       "branch": null
     }
   },
-  "note": "P3-07 integrada e Gate P3 fechado!"
+  "note": "Executando QA completo de P4-05 no Chrome ANGLE (aceitar missao -> ponte -> matar monstros + coletar reliquia -> morrer/respawn -> reload -> entregar 2x idempotente)."
 }
