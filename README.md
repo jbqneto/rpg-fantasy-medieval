@@ -94,6 +94,25 @@ animation and performance must be inspected in a browser on target hardware.
 The animated knight/skeleton are production-free *starter models*, not yet
 the desired Universal Base Characters + modular armor final art direction.
 
+## Mobile/Desktop Display Strategy & Production Assets
+
+The game uses `src/ui/displayStrategy.ts` to select a **compact touch-first HUD
+and low graphics preset on mobile**, versus a **detailed mouse/keyboard HUD
+and high preset on desktop**. Mobile controls now include attack, hold-to-block,
+dodge, movement, sprint, jump and interaction; manually saved graphics quality
+is respected. See [responsive display strategies](./docs/display-strategies.md).
+
+**Production build always installs verified 3D assets first:**
+
+```bash
+bun install --frozen-lockfile
+bun run build   # automatically runs bun run assets:bootstrap first
+```
+
+Bun + network access to the pinned CC0 source mirrors are now required by the
+standard production build; a failed/modified download fails the build instead
+of silently shipping a procedural-only world.
+
 ## Setup & Commands
 
 ```bash
