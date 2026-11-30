@@ -2,14 +2,14 @@
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "in_progress",
-  "phase": "P4",
-  "current_task": "P4-05",
+  "phase": "P5",
+  "current_task": "P5-04",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
   "last_commit": "12c44e8",
   "last_verified_commit": null,
-  "updated_at": "2026-11-30T06:31:45.177Z",
-  "next_action": "Fechar gate P4 e iniciar P5",
+  "updated_at": "2026-11-30T06:32:25.384Z",
+  "next_action": "P5-05 / P5-07",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -330,7 +330,27 @@
       "evidence": null,
       "tests": null,
       "branch": null
+    },
+    "P4-06": {
+      "status": "in_progress",
+      "agent": "haiku",
+      "last_event": "2026-11-30T06:32:25.331Z",
+      "note": "Delegado para t18 (Claude Haiku 5.5) em ../eldermere-p2-city: guia rapido de intro e controles em docs/PLAYER_GUIDE.md.",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
+    },
+    "P5-04": {
+      "status": "in_progress",
+      "agent": "opus",
+      "last_event": "2026-11-30T06:32:25.384Z",
+      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: polimento de impactos/audio/VFX + spawn mossgate_skeleton (73.4,14) + leash Glade 2 (14m).",
+      "commit": null,
+      "evidence": null,
+      "tests": null,
+      "branch": null
     }
   },
-  "note": "Executando QA completo de P4-05 no Chrome ANGLE (aceitar missao -> ponte -> matar monstros + coletar reliquia -> morrer/respawn -> reload -> entregar 2x idempotente)."
+  "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: polimento de impactos/audio/VFX + spawn mossgate_skeleton (73.4,14) + leash Glade 2 (14m)."
 }
