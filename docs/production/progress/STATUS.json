@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
-  "status": "in_progress",
-  "phase": "P4",
-  "current_task": "P4-03",
+  "status": "done",
+  "phase": "P3",
+  "current_task": "P3-07",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "cbf245b",
+  "last_commit": "59ae5de",
   "last_verified_commit": null,
-  "updated_at": "2026-11-29T21:55:56.503Z",
-  "next_action": "P4-05 (QA ciclo completo + morte + reload)",
+  "updated_at": "2026-11-30T06:30:17.943Z",
+  "next_action": "Finalizar P4-03 (Quest+Save wiring)",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -302,12 +302,12 @@
       "branch": null
     },
     "P3-07": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-29T21:53:58.834Z",
-      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: QA da floresta Whisperwood (combate contra Briar Stalker + Esqueleto, loot, safe-zone, performance ANGLE).",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-30T06:30:17.943Z",
+      "note": "P3-07 integrada e Gate P3 fechado!",
+      "commit": "59ae5de",
+      "evidence": "docs/visual-references/screenshots/P3_07_FOREST_QA.md + 8 screenshots ANGLE (Ponte, Safe-Zone, Glade 1, Loot, Glade 2 pack, Mossgate, Perf low/medium/high)",
       "tests": null,
       "branch": null
     },
@@ -322,5 +322,5 @@
       "branch": null
     }
   },
-  "note": "Delegado para t19 (Gemini 4 Argon) em ../eldermere-p2-city: conectar QuestSystem + SaveSystem ao GameEngine, HudOverlay (objetivo + Save/Load no menu Pause) e reliquia de Mossgate."
+  "note": "P3-07 integrada e Gate P3 fechado!"
 }
