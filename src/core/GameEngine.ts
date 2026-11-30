@@ -12,7 +12,8 @@ import {
   QualityPresetId,
 } from '../config/constants';
 import { InteractableDefinition, REGIONS, RegionDefinition } from '../config/worldData';
-import { clampSensitivity, loadGamePreferences, saveGamePreference } from '../config/gamePreferences';
+import { clampSensitivity, hasSavedQualityPreference, loadGamePreferences, saveGamePreference } from '../config/gamePreferences';
+import { DESKTOP_DISPLAY_STRATEGY, type DisplayStrategy } from '../ui/displayStrategy';
 import type { CompassLandmarkMarker, HudSnapshot } from '../ui/HudTypes';
 import { PhysicsWorld } from '../physics/PhysicsWorld';
 import { PlayerController } from '../player/PlayerController';
@@ -75,6 +76,9 @@ export class GameEngine {
   private input: InputManager;
 
   private qualityId: QualityPresetId;
+  private manuallySelectedQuality: boolean;
+  private displayStrategy: DisplayStrategy;
+  private orientationBlocked = false;
   private lightingId: LightingPresetId;
   private activeLore: InteractableDefinition | null = null;
   private bannerRegion: RegionDefinition | null = null;
@@ -91,12 +95,18 @@ export class GameEngine {
   private hudSyncTimer = 0;
   private resizeObserver: ResizeObserver;
 
-  constructor(container: HTMLElement, callbacks: GameEngineCallbacks) {
+  constructor(
+    container: HTMLElement,
+    callbacks: GameEngineCallbacks,
+    strategy: DisplayStrategy = DESKTOP_DISPLAY_STRATEGY,
+  ) {
+    this.displayStrategy = strategy;
+    this.manuallySelectedQuality = hasSavedQualityPreference();
     this.container = container;
     this.callbacks = callbacks;
     this.isSoftwareGl = detectSoftwareWebGL();
 
-    const preferences = loadGamePreferences();
+    const preferences = loadGamePreferences(strategy.defaultQuality);
     this.qualityId = preferences.quality;
     this.lightingId = preferences.lighting;
     const initialSensitivity = preferences.sensitivity;
@@ -147,19 +157,8 @@ export class GameEngine {
     // 4. Input Manager (Pointer Lock + Click-Drag Fallback)
     this.input = new InputManager(this.renderer.domElement, {
       onInteract: () => this.handleInteractPress(),
-      onAttack: () => {
-        if (this.stateMachine.isPlaying() && this.combat.attack(this.player.position, this.player.facingYaw)) {
-          this.combatVisuals.showSwordSlash(this.player.position, this.player.facingYaw);
-          this.rangerModel.triggerAttackAnimation();
-          this.pushHudSnapshot();
-        }
-      },
-      onDodge: () => {
-        if (this.stateMachine.isPlaying() && this.combat.dodge()) {
-          this.player.beginDodge(this.thirdPersonCamera.yaw, this.input);
-          this.pushHudSnapshot();
-        }
-      },
+      onAttack: () => this.tryAttack(),
+      onDodge: () => this.tryDodge(),
       onToggleHud: () => {
         if (this.stateMachine.isPlaying()) {
           this.callbacks.onToggleHud?.();
@@ -285,12 +284,37 @@ export class GameEngine {
     this.loadingProgress = 1;
     this.loadingLabel = 'Ready';
     this.stateMachine.transition('playing');
-    this.input.setMovementBlocked(false);
+    this.input.setMovementBlocked(this.orientationBlocked);
+    this.loop.reset();
+    this.pushHudSnapshot();
+  }
+
+  /** Switches display strategy without rebuilding the scene or losing user settings. */
+  setDisplayStrategy(strategy: DisplayStrategy): void {
+    if (this.displayStrategy.id === strategy.id) return;
+    this.displayStrategy = strategy;
+    if (!this.manuallySelectedQuality) {
+      this.qualityId = strategy.defaultQuality;
+      this.applyQualityPreset(this.qualityId);
+    }
+    this.pushHudSnapshot();
+  }
+
+  /**
+   * Portrait mode blocks mobile gameplay without changing the state machine.
+   * This avoids accidentally resuming a manually paused game on rotation.
+   */
+  setOrientationBlocked(blocked: boolean): void {
+    if (this.orientationBlocked === blocked) return;
+    this.orientationBlocked = blocked;
+    this.input.setMovementBlocked(blocked || !this.stateMachine.isPlaying());
+    if (blocked) this.input.exitPointerLock();
     this.loop.reset();
     this.pushHudSnapshot();
   }
 
   setQuality(presetId: QualityPresetId): void {
+    this.manuallySelectedQuality = true;
     this.qualityId = presetId;
     saveGamePreference('quality', presetId);
     this.applyQualityPreset(presetId);
@@ -338,7 +362,7 @@ export class GameEngine {
   resumeGame(): void {
     if (!this.stateMachine.isPaused()) return;
     this.stateMachine.transition('playing');
-    this.input.setMovementBlocked(false);
+    this.input.setMovementBlocked(this.orientationBlocked);
     this.loop.reset();
     this.pushHudSnapshot();
   }
@@ -349,7 +373,7 @@ export class GameEngine {
     if (this.stateMachine.isInspecting()) {
       this.stateMachine.transition('playing');
     }
-    this.input.setMovementBlocked(false);
+    this.input.setMovementBlocked(this.orientationBlocked);
     this.pushHudSnapshot();
   }
 
@@ -369,6 +393,34 @@ export class GameEngine {
     this.input.triggerVirtualJump();
   }
 
+  triggerVirtualAttack(): void {
+    this.audio.unlock();
+    this.tryAttack();
+  }
+
+  triggerVirtualDodge(): void {
+    this.audio.unlock();
+    this.tryDodge();
+  }
+
+  setVirtualBlock(active: boolean): void {
+    this.input.setVirtualBlock(active);
+  }
+
+  private tryAttack(): void {
+    if (this.orientationBlocked || !this.stateMachine.isPlaying()) return;
+    if (!this.combat.attack(this.player.position, this.player.facingYaw)) return;
+    this.combatVisuals.showSwordSlash(this.player.position, this.player.facingYaw);
+    this.rangerModel.triggerAttackAnimation();
+    this.pushHudSnapshot();
+  }
+
+  private tryDodge(): void {
+    if (this.orientationBlocked || !this.stateMachine.isPlaying() || !this.combat.dodge()) return;
+    this.player.beginDodge(this.thirdPersonCamera.yaw, this.input);
+    this.pushHudSnapshot();
+  }
+
   private handleEscapePress(): void {
     if (this.stateMachine.isInspecting() || this.activeLore) {
       this.closeLore();
@@ -382,7 +434,7 @@ export class GameEngine {
   }
 
   private handleInteractPress(): void {
-    if (this.stateMachine.getState() === 'loading' || this.stateMachine.isPaused()) {
+    if (this.orientationBlocked || this.stateMachine.getState() === 'loading' || this.stateMachine.isPaused()) {
       return;
     }
     if (this.activeLore) {
@@ -472,8 +524,8 @@ export class GameEngine {
     const rawDt = Math.min(0.05, Math.max(0.001, (now - this.lastTimestamp) / 1000));
     this.lastTimestamp = now;
 
-    const isPlaying = this.stateMachine.isPlaying();
-    const isPaused = this.stateMachine.isPaused();
+    const isPlaying = this.stateMachine.isPlaying() && !this.orientationBlocked;
+    const isPaused = this.stateMachine.isPaused() || this.orientationBlocked;
 
     if (!this.webglLost) {
       this.loop.advance(rawDt, !isPlaying, {
@@ -530,7 +582,9 @@ export class GameEngine {
 
           // Lighting always updates so live preset changes inside Pause Menu render immediately
           this.lighting.update(dt, this.elapsed, this.player.position, this.renderer);
-          this.renderer.render(this.scene, this.thirdPersonCamera.camera);
+          if (!this.orientationBlocked) {
+            this.renderer.render(this.scene, this.thirdPersonCamera.camera);
+          }
         },
       });
     }
