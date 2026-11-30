@@ -1,9 +1,81 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { BuildingPlacement } from '../config/worldData';
 import { CollisionSystem } from '../core/CollisionSystem';
 import { MaterialLibrary } from '../rendering/MaterialLibrary';
 import { getTerrainHeight } from './Terrain';
 import { addMesh, createGableRoofGeo } from './ArchitecturePrimitives';
+
+/**
+ * Merges static child meshes sharing the same material inside a building or prop group
+ * while skipping dynamic pivots (e.g., hinged doors) so draw calls and shadow passes drop sharply.
+ */
+function batchStaticGroupMeshes(
+  group: THREE.Group,
+  geometries: THREE.BufferGeometry[],
+  skipRoots: ReadonlySet<THREE.Object3D> = new Set(),
+): void {
+  group.updateMatrixWorld(true);
+  const invGroupMatrix = group.matrixWorld.clone().invert();
+  const buckets = new Map<
+    string,
+    {
+      material: THREE.Material;
+      castShadow: boolean;
+      receiveShadow: boolean;
+      parts: THREE.BufferGeometry[];
+      meshes: THREE.Mesh[];
+    }
+  >();
+
+  function visit(obj: THREE.Object3D): void {
+    if (skipRoots.has(obj)) return;
+    const mesh = obj as THREE.Mesh;
+    if (mesh.isMesh && !Array.isArray(mesh.material) && mesh.geometry) {
+      const mat = mesh.material;
+      const key = `${mat.uuid}_${mesh.castShadow ? 1 : 0}_${mesh.receiveShadow ? 1 : 0}`;
+      let bucket = buckets.get(key);
+      if (!bucket) {
+        bucket = {
+          material: mat,
+          castShadow: mesh.castShadow,
+          receiveShadow: mesh.receiveShadow,
+          parts: [],
+          meshes: [],
+        };
+        buckets.set(key, bucket);
+      }
+      const clonedGeo = mesh.geometry.clone();
+      const relMatrix = invGroupMatrix.clone().multiply(mesh.matrixWorld);
+      clonedGeo.applyMatrix4(relMatrix);
+      bucket.parts.push(clonedGeo);
+      bucket.meshes.push(mesh);
+    }
+    for (const child of obj.children) {
+      visit(child);
+    }
+  }
+
+  visit(group);
+
+  for (const bucket of buckets.values()) {
+    if (bucket.parts.length <= 1) {
+      for (const p of bucket.parts) p.dispose();
+      continue;
+    }
+    const merged = mergeGeometries(bucket.parts, false);
+    for (const p of bucket.parts) p.dispose();
+    if (!merged) continue;
+    geometries.push(merged);
+    for (const m of bucket.meshes) {
+      m.removeFromParent();
+    }
+    const batchedMesh = new THREE.Mesh(merged, bucket.material);
+    batchedMesh.castShadow = bucket.castShadow;
+    batchedMesh.receiveShadow = bucket.receiveShadow;
+    group.add(batchedMesh);
+  }
+}
 
 export interface InteractiveDoorHandle {
   interactableId: string;
@@ -29,6 +101,12 @@ export function buildVillageBuilding(
   const groundY = getTerrainHeight(def.x, def.z);
   g.position.set(def.x, groundY, def.z);
   g.rotation.y = def.rotationY;
+
+  const skipRoots = new Set<THREE.Object3D>();
+  const wrappedOnDoor = (door: InteractiveDoorHandle) => {
+    skipRoots.add(door.pivot);
+    onDoorCreated?.(door);
+  };
 
   if (def.kind === 'tavern') {
     // The Hearth & Stag Tavern: Explorable furnished taproom interior + hinged interactive front door!
@@ -198,7 +276,7 @@ export function buildVillageBuilding(
     const doorColliderId = 'tavern_door_collider';
     collisions.addBox(doorColliderId, doorColP.x, doorColP.z, doorW, 0.55, def.rotationY, groundY - 0.5, groundY + 3.0);
 
-    onDoorCreated?.({
+    wrappedOnDoor({
       interactableId: 'tavern_door',
       colliderId: doorColliderId,
       pivot: doorPivot,
@@ -336,7 +414,7 @@ export function buildVillageBuilding(
     const doorColliderId = 'warden_barracks_door_collider';
     collisions.addBox(doorColliderId, doorColP.x, doorColP.z, doorW, 0.52, def.rotationY, groundY - 0.5, groundY + 2.9);
 
-    onDoorCreated?.({
+    wrappedOnDoor({
       interactableId: 'warden_barracks_door',
       colliderId: doorColliderId,
       pivot: doorPivot,
@@ -391,14 +469,14 @@ export function buildVillageBuilding(
     const barrelGeo = new THREE.CylinderGeometry(0.38, 0.42, 0.92, 8);
     geometries.push(rackGeo, ingotGeo, barrelGeo);
 
-    addMesh(g, stumpGeo, materials.bark, 1.1, 0.45, 1.1);
-    addMesh(g, anvilBaseGeo, materials.ironMetal, 1.1, 0.94, 1.1);
-    addMesh(g, anvilTopGeo, materials.ironMetal, 1.1, 1.16, 1.1);
-    addMesh(g, troughGeo, materials.weatheredWood, 2.6, 0.45, -0.1);
-    addMesh(g, rackGeo, materials.darkTimber, 1.85, 1.15, -0.65);
-    addMesh(g, ingotGeo, materials.ironMetal, 1.55, 1.88, -0.62);
-    addMesh(g, ingotGeo, materials.bronzeTrim, 2.05, 1.88, -0.62);
-    addMesh(g, barrelGeo, materials.weatheredWood, -3.15, 0.52, 1.45);
+    addMesh(g, stumpGeo, materials.bark, 1.1, 0.45, 1.1, false, true);
+    addMesh(g, anvilBaseGeo, materials.ironMetal, 1.1, 0.94, 1.1, false, true);
+    addMesh(g, anvilTopGeo, materials.ironMetal, 1.1, 1.16, 1.1, false, true);
+    addMesh(g, troughGeo, materials.weatheredWood, 2.6, 0.45, -0.1, false, true);
+    addMesh(g, rackGeo, materials.darkTimber, 1.85, 1.15, -0.65, false, true);
+    addMesh(g, ingotGeo, materials.ironMetal, 1.55, 1.88, -0.62, false, false);
+    addMesh(g, ingotGeo, materials.bronzeTrim, 2.05, 1.88, -0.62, false, false);
+    addMesh(g, barrelGeo, materials.weatheredWood, -3.15, 0.52, 1.45, false, true);
 
     collisions.addBox(def.id, def.x, def.z, 8.2, 6.2, def.rotationY, groundY - 2, groundY + 7);
   } else if (def.kind === 'market_stall') {
@@ -411,25 +489,25 @@ export function buildVillageBuilding(
     const barrelGeo = new THREE.CylinderGeometry(0.35, 0.38, 0.86, 8);
     geometries.push(postGeo, counterGeo, awningGeo, crateGeo, barrelGeo);
 
-    addMesh(g, postGeo, materials.darkTimber, -1.65, 1.4, -0.8);
-    addMesh(g, postGeo, materials.darkTimber, 1.65, 1.4, -0.8);
-    addMesh(g, postGeo, materials.darkTimber, -1.65, 1.25, 0.8);
-    addMesh(g, postGeo, materials.darkTimber, 1.65, 1.25, 0.8);
-    addMesh(g, counterGeo, materials.weatheredWood, 0, 0.48, 0.25);
+    addMesh(g, postGeo, materials.darkTimber, -1.65, 1.4, -0.8, false, true);
+    addMesh(g, postGeo, materials.darkTimber, 1.65, 1.4, -0.8, false, true);
+    addMesh(g, postGeo, materials.darkTimber, -1.65, 1.25, 0.8, false, true);
+    addMesh(g, postGeo, materials.darkTimber, 1.65, 1.25, 0.8, false, true);
+    addMesh(g, counterGeo, materials.weatheredWood, 0, 0.48, 0.25, true, true);
 
-    const awning = addMesh(g, awningGeo, awningMat, 0, 2.68, 0);
+    const awning = addMesh(g, awningGeo, awningMat, 0, 2.68, 0, true, true);
     awning.rotation.x = 0.22;
 
-    addMesh(g, crateGeo, materials.weatheredWood, -0.85, 1.25, 0.25);
-    addMesh(g, crateGeo, materials.darkTimber, 0.75, 1.25, 0.15);
-    addMesh(g, barrelGeo, materials.weatheredWood, 2.15, 0.43, 0.3);
+    addMesh(g, crateGeo, materials.weatheredWood, -0.85, 1.25, 0.25, false, true);
+    addMesh(g, crateGeo, materials.darkTimber, 0.75, 1.25, 0.15, false, true);
+    addMesh(g, barrelGeo, materials.weatheredWood, 2.15, 0.43, 0.3, false, true);
 
     // Market stall lantern & goods sack (P2-04 micro-storytelling)
     const stallLanternGeo = new THREE.BoxGeometry(0.24, 0.36, 0.24);
     const sackGeo = new THREE.DodecahedronGeometry(0.32, 0);
     geometries.push(stallLanternGeo, sackGeo);
     addMesh(g, stallLanternGeo, materials.lanternGlass, -1.65, 2.38, 0.82, false, false);
-    addMesh(g, sackGeo, materials.thatchRoof, -2.05, 0.3, 0.35);
+    addMesh(g, sackGeo, materials.thatchRoof, -2.05, 0.3, 0.35, false, true);
 
     collisions.addBox(def.id, def.x, def.z, 4.0, 2.2, def.rotationY, groundY - 1, groundY + 3.2);
   } else {
@@ -460,6 +538,7 @@ export function buildVillageBuilding(
     collisions.addBox(def.id, def.x, def.z, w + 0.6, d + 0.6, def.rotationY, groundY - 2, groundY + 7);
   }
 
+  batchStaticGroupMeshes(g, geometries, skipRoots);
   return g;
 }
 
@@ -527,8 +606,8 @@ export function buildVillageFarm(
     const lg = new THREE.Group();
     lg.position.set(wx - fx, wy - baseY, wz - fz);
     lg.rotation.y = rotY;
-    addMesh(lg, postGeo, materials.darkTimber, 0, 1.38, 0);
-    addMesh(lg, armGeo, materials.ironMetal, 0.28, 2.62, 0);
+    addMesh(lg, postGeo, materials.darkTimber, 0, 1.38, 0, false, true);
+    addMesh(lg, armGeo, materials.ironMetal, 0.28, 2.62, 0, false, false);
     addMesh(lg, lampGeo, materials.lanternGlass, 0.52, 2.38, 0, false, false);
     g.add(lg);
   }
@@ -546,14 +625,15 @@ export function buildVillageFarm(
     pg.position.set(item.x - fx, wy - baseY, item.z - fz);
     pg.rotation.y = item.rotY;
     if (item.kind === 'planter') {
-      addMesh(pg, planterBoxGeo, materials.weatheredWood, 0, 0.21, 0);
-      addMesh(pg, planterSoilGeo, materials.darkTimber, 0, 0.43, 0);
+      addMesh(pg, planterBoxGeo, materials.weatheredWood, 0, 0.21, 0, false, true);
+      addMesh(pg, planterSoilGeo, materials.darkTimber, 0, 0.43, 0, false, true);
     } else {
-      addMesh(pg, barrelClusterGeo, materials.weatheredWood, -0.28, 0.44, 0);
-      addMesh(pg, barrelClusterGeo, materials.darkTimber, 0.32, 0.44, 0.18);
+      addMesh(pg, barrelClusterGeo, materials.weatheredWood, -0.28, 0.44, 0, false, true);
+      addMesh(pg, barrelClusterGeo, materials.darkTimber, 0.32, 0.44, 0.18, false, true);
     }
     g.add(pg);
   }
 
+  batchStaticGroupMeshes(g, geometries);
   return g;
 }

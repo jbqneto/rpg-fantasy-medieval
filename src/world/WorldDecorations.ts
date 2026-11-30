@@ -49,6 +49,15 @@ export const WORLD_PROP_PLACEMENTS: readonly WorldPropPlacement[] = [
  * map or rebuilding procedural geometry. Original world props remain usable
  * when assets are absent. Only the wagon adds a simple footprint collider.
  */
+const SMALL_NON_SHADOW_CASTERS: ReadonlySet<string> = new Set([
+  'flower_group',
+  'prop_vine',
+  'prop_fence',
+  'quaternius_sword',
+  'rock_medium_a',
+  'rock_medium_b',
+]);
+
 export class WorldDecorations {
   readonly group = new THREE.Group();
 
@@ -65,6 +74,17 @@ export class WorldDecorations {
       if (!instance || !fitModelToBounds(instance.root, {
         targetHeight: placement.height,
       })) continue;
+
+      const disableShadowCast = SMALL_NON_SHADOW_CASTERS.has(placement.assetId);
+      instance.root.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh) {
+          mesh.frustumCulled = true;
+          if (disableShadowCast) {
+            mesh.castShadow = false;
+          }
+        }
+      });
 
       const holder = new THREE.Group();
       holder.name = placement.id;

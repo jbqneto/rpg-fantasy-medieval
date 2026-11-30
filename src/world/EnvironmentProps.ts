@@ -463,7 +463,9 @@ export class EnvironmentProps {
     this.maxMushrooms = mushroomSpots.length;
     this.mushroomStems = new THREE.InstancedMesh(stemGeo, stemMat, this.maxMushrooms);
     this.mushroomCaps = new THREE.InstancedMesh(capGeo, capMat, this.maxMushrooms);
-    this.mushroomCaps.castShadow = true;
+    this.mushroomStems.castShadow = false;
+    this.mushroomStems.receiveShadow = false;
+    this.mushroomCaps.castShadow = false;
     this.mushroomCaps.receiveShadow = true;
 
     for (let i = 0; i < mushroomSpots.length; i++) {
@@ -511,7 +513,7 @@ export class EnvironmentProps {
 
     this.maxRuinFragments = ruinFragLocations.length;
     this.ruinFragments = new THREE.InstancedMesh(ruinFragGeo, materials.mossyStone, this.maxRuinFragments);
-    this.ruinFragments.castShadow = true;
+    this.ruinFragments.castShadow = false;
     this.ruinFragments.receiveShadow = true;
 
     for (let i = 0; i < ruinFragLocations.length; i++) {
@@ -639,7 +641,7 @@ export class EnvironmentProps {
   private buildFences(materials: MaterialLibrary, collisions: CollisionSystem): void {
     const postGeo = new THREE.BoxGeometry(0.18, 1.25, 0.18);
     const railGeo = new THREE.BoxGeometry(2.6, 0.12, 0.1);
-    this.geometries.push(postGeo, railGeo);
+    const mergedFenceParts: THREE.BufferGeometry[] = [];
 
     for (let s = 0; s < VILLAGE_FENCES.length; s++) {
       const seg = VILLAGE_FENCES[s];
@@ -654,23 +656,21 @@ export class EnvironmentProps {
         const px = seg.x1 + dx * t;
         const pz = seg.z1 + dz * t;
         const py = getTerrainHeight(px, pz);
-        const post = new THREE.Mesh(postGeo, materials.weatheredWood);
-        post.position.set(px, py + 0.55, pz);
-        post.castShadow = true;
-        post.receiveShadow = true;
-        this.group.add(post);
+        const postPart = postGeo.clone();
+        postPart.translate(px, py + 0.55, pz);
+        mergedFenceParts.push(postPart);
 
         if (i < count) {
           const mx = px + (dx / count) * 0.5;
           const mz = pz + (dz / count) * 0.5;
           const my = getTerrainHeight(mx, mz);
+          const scaleX = len / count / 2.5;
           for (const hOff of [0.42, 0.88]) {
-            const rail = new THREE.Mesh(railGeo, materials.weatheredWood);
-            rail.position.set(mx, my + hOff, mz);
-            rail.rotation.y = rotY;
-            rail.scale.x = len / count / 2.5;
-            rail.castShadow = true;
-            this.group.add(rail);
+            const railPart = railGeo.clone();
+            railPart.scale(scaleX, 1, 1);
+            railPart.rotateY(rotY);
+            railPart.translate(mx, my + hOff, mz);
+            mergedFenceParts.push(railPart);
           }
         }
       }
@@ -679,6 +679,18 @@ export class EnvironmentProps {
       const midZ = (seg.z1 + seg.z2) * 0.5;
       const midY = getTerrainHeight(midX, midZ);
       collisions.addBox(`fence_${s}`, midX, midZ, len, 0.45, rotY, midY - 0.5, midY + 1.3, false);
+    }
+
+    postGeo.dispose();
+    railGeo.dispose();
+    if (mergedFenceParts.length > 0) {
+      const fenceCombinedGeo = mergeGeometries(mergedFenceParts);
+      for (const p of mergedFenceParts) p.dispose();
+      this.geometries.push(fenceCombinedGeo);
+      const fenceMesh = new THREE.Mesh(fenceCombinedGeo, materials.weatheredWood);
+      fenceMesh.castShadow = false;
+      fenceMesh.receiveShadow = true;
+      this.group.add(fenceMesh);
     }
   }
 
@@ -705,23 +717,35 @@ export class EnvironmentProps {
       const cg = new THREE.Group();
       cg.position.set(cf.x, y, cf.z);
 
-      // Ring of hearth stones
+      // Ring of hearth stones (merged into 1 draw call per campfire)
+      const stoneParts: THREE.BufferGeometry[] = [];
       for (let s = 0; s < 8; s++) {
         const ang = (s / 8) * Math.PI * 2;
-        const st = new THREE.Mesh(stoneGeo, materials.darkStone);
-        st.position.set(Math.cos(ang) * 0.72, 0.14, Math.sin(ang) * 0.72);
-        st.castShadow = true;
-        cg.add(st);
+        const stPart = stoneGeo.clone();
+        stPart.translate(Math.cos(ang) * 0.72, 0.14, Math.sin(ang) * 0.72);
+        stoneParts.push(stPart);
       }
+      const mergedStones = mergeGeometries(stoneParts);
+      for (const sp of stoneParts) sp.dispose();
+      this.geometries.push(mergedStones);
+      const stoneRing = new THREE.Mesh(mergedStones, materials.darkStone);
+      stoneRing.castShadow = false;
+      stoneRing.receiveShadow = true;
+      cg.add(stoneRing);
 
-      // Crossed firewood logs
+      // Crossed firewood logs (merged into 1 draw call per campfire)
+      const logParts: THREE.BufferGeometry[] = [];
       for (let l = 0; l < 3; l++) {
-        const log = new THREE.Mesh(logGeo, materials.darkTimber);
-        log.position.set(0, 0.18, 0);
-        log.rotation.z = Math.PI * 0.42;
-        log.rotation.y = (l / 3) * Math.PI;
-        cg.add(log);
+        const lgPart = logGeo.clone();
+        lgPart.rotateZ(Math.PI * 0.42);
+        lgPart.rotateY((l / 3) * Math.PI);
+        lgPart.translate(0, 0.18, 0);
+        logParts.push(lgPart);
       }
+      const mergedLogs = mergeGeometries(logParts);
+      for (const lp of logParts) lp.dispose();
+      this.geometries.push(mergedLogs);
+      cg.add(new THREE.Mesh(mergedLogs, materials.darkTimber));
 
       // Glowing ember core & animated flame tongues
       const flameA = new THREE.Mesh(flameGeo, flameMat);
@@ -1106,7 +1130,8 @@ export class EnvironmentProps {
   }
 
   applyQuality(preset: QualityPreset): void {
-    const maxVisualsPerSpecies = Math.max(4, Math.round(14 * preset.foliageRatio));
+    const maxVisualsPerSpecies =
+      preset.id === 'low' ? 3 : preset.id === 'medium' ? 7 : 10;
     for (const root of this.externalTreeRoots) {
       root.visible = (root.userData.visualIndex as number) < maxVisualsPerSpecies;
     }
