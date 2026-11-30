@@ -25,12 +25,10 @@ jobs:
         with:
           bun-version: latest
       - run: bun install --frozen-lockfile
-      - name: Download and verify pinned CC0 GLBs
-        run: bun run assets:bootstrap
+      - name: Build (always bootstraps and verifies CC0 GLBs)
+        run: bun run build
       - name: Inspect actual hero and enemy animation clips
         run: node scripts/assets/inspect-glb.mjs
-      - name: Strict build with real models enabled
-        run: bun run build
       - uses: actions/upload-artifact@v4
         with:
           name: eldermere-quaternius-visual-preview

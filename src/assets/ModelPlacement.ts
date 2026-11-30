@@ -55,7 +55,7 @@ export function repairInvisibleMaskMaterials(root: THREE.Object3D): number {
     if (!mesh.isMesh) return;
     for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
       const m = material as THREE.MeshStandardMaterial;
-      if (m.alphaTest > 0 && m.opacity < m.alphaTest && !m.map && !m.alphaMap) {
+      if (m && m.alphaTest > 0 && m.opacity < m.alphaTest && !m.map && !m.alphaMap) {
         m.opacity = 1;
         m.alphaTest = 0;
         m.needsUpdate = true;

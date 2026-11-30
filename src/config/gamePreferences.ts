@@ -25,7 +25,13 @@ export function clampSensitivity(value: number): number {
     Math.min(CAMERA_CONFIG.MAX_SENSITIVITY, value));
 }
 
-export function loadGamePreferences(): {
+/** Only an explicit, valid user selection overrides the device strategy. */
+export function hasSavedQualityPreference(): boolean {
+  const saved = safeRead(STORAGE_KEYS.QUALITY);
+  return saved !== null && saved in QUALITY_PRESETS;
+}
+
+export function loadGamePreferences(defaultQuality: QualityPresetId = 'medium'): {
   quality: QualityPresetId;
   lighting: LightingPresetId;
   sensitivity: number;
@@ -34,7 +40,7 @@ export function loadGamePreferences(): {
   const lighting = safeRead(STORAGE_KEYS.LIGHTING);
   const sensitivity = safeRead(STORAGE_KEYS.SENSITIVITY);
   return {
-    quality: quality !== null && quality in QUALITY_PRESETS ? quality as QualityPresetId : 'medium',
+    quality: quality !== null && quality in QUALITY_PRESETS ? quality as QualityPresetId : defaultQuality,
     lighting: lighting !== null && lighting in LIGHTING_PRESETS ? lighting as LightingPresetId : 'golden',
     sensitivity: sensitivity !== null ? clampSensitivity(Number(sensitivity))
       : CAMERA_CONFIG.DEFAULT_SENSITIVITY,
