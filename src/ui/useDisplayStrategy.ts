@@ -1,18 +1,37 @@
 import { useEffect, useState } from 'react';
 import { readMobileDisplayProbe } from './useIsMobileDisplay';
-import { resolveDisplayStrategy, type DisplayStrategy } from './displayStrategy';
+import {
+  requiresMobileLandscape, resolveDisplayStrategy, type DisplayStrategy,
+} from './displayStrategy';
+
+export interface DisplayViewportState {
+  strategy: DisplayStrategy;
+  landscapeRequired: boolean;
+}
+
+function readDisplayViewport(): DisplayViewportState {
+  const probe = readMobileDisplayProbe();
+  const strategy = resolveDisplayStrategy(probe);
+  return { strategy, landscapeRequired: requiresMobileLandscape(probe, strategy) };
+}
 
 /**
- * The strategy changes when the input capability or viewport changes.
- * Stable singleton strategies avoid reinitializing the WebGL canvas on resize.
+ * Updates both the strategy and landscape gate when device orientation changes.
+ * Stable strategy instances preserve the WebGL engine on orientation/resize.
  */
-export function useDisplayStrategy(): DisplayStrategy {
-  const [strategy, setStrategy] = useState<DisplayStrategy>(
-    () => resolveDisplayStrategy(readMobileDisplayProbe()),
-  );
+export function useDisplayStrategy(): DisplayViewportState {
+  const [viewport, setViewport] = useState<DisplayViewportState>(readDisplayViewport);
 
   useEffect(() => {
-    const update = () => setStrategy(resolveDisplayStrategy(readMobileDisplayProbe()));
+    const update = () => {
+      const next = readDisplayViewport();
+      setViewport((previous) =>
+        previous.strategy === next.strategy &&
+        previous.landscapeRequired === next.landscapeRequired
+          ? previous
+          : next
+      );
+    };
     const pointerQuery = typeof window.matchMedia === 'function'
       ? window.matchMedia('(pointer: coarse)')
       : null;
@@ -29,5 +48,5 @@ export function useDisplayStrategy(): DisplayStrategy {
     };
   }, []);
 
-  return strategy;
+  return viewport;
 }
