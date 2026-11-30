@@ -2,14 +2,14 @@
   "schema_version": 1,
   "project": "Vale of Eldermere — playable RPG vertical slice",
   "status": "done",
-  "phase": "P4",
-  "current_task": "P4-06",
+  "phase": "P5",
+  "current_task": "P5-04",
   "plan_branch": "docs/hydrogen-rpg-playable-roadmap-20261129",
   "execution_branch": null,
-  "last_commit": "67ad5e6",
+  "last_commit": "988c4b6",
   "last_verified_commit": null,
-  "updated_at": "2026-11-30T06:35:28.535Z",
-  "next_action": "Concluir P4-05 e P5-04",
+  "updated_at": "2026-11-30T06:41:24.422Z",
+  "next_action": "P5-02, P5-03, P5-05, P5-06, P5-07",
   "tasks": {
     "P0-01": {
       "status": "done",
@@ -322,12 +322,12 @@
       "branch": null
     },
     "P4-05": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "hydrogen",
-      "last_event": "2026-11-30T06:31:45.177Z",
-      "note": "Executando QA completo de P4-05 no Chrome ANGLE (aceitar missao -> ponte -> matar monstros + coletar reliquia -> morrer/respawn -> reload -> entregar 2x idempotente).",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-30T06:41:21.676Z",
+      "note": "Gate P4 fechado!",
+      "commit": "abdf54e",
+      "evidence": "QA E2E Chrome ANGLE (AMD Radeon): aceite -> 1o abate -> save+reload -> morte/respawn preservando quest -> 2o abate+reliquia -> entrega+tentativa dupla idempotente -> reload final (completed, rewardGranted=true); 2026-11-30-p4-05-quest-complete.png",
       "tests": null,
       "branch": null
     },
@@ -342,15 +342,15 @@
       "branch": null
     },
     "P5-04": {
-      "status": "in_progress",
+      "status": "done",
       "agent": "opus",
-      "last_event": "2026-11-30T06:32:25.384Z",
-      "note": "Delegado para t16 (Claude Opus 5.5) em ../eldermere-p1-combat: polimento de impactos/audio/VFX + spawn mossgate_skeleton (73.4,14) + leash Glade 2 (14m).",
-      "commit": null,
-      "evidence": null,
+      "last_event": "2026-11-30T06:41:24.422Z",
+      "note": "P5-04 integrada de agent/p1-combat.",
+      "commit": "988c4b6",
+      "evidence": "Spawn mossgate_skeleton (73.4,14), Briar Stalker leash 14m/aggro 10m, banner top-44 em combate, knockback/squash/dust ring/metallic clang/heel thump; lint/test (56/56)/build ok",
       "tests": null,
       "branch": null
     }
   },
-  "note": "P4-06 integrada de agent/p2-city."
+  "note": "P5-04 integrada de agent/p1-combat."
 }
